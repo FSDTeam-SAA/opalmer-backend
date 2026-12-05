@@ -5,6 +5,9 @@ import { authorizeTypes, protect } from "../middlewares/auth.middleware";
 
 const router = Router();
 
+// Before "/:behaviorId" so "codes" is not read as an id.
+router.get("/codes", protect, behaviorController.getBehaviorCodes);
+
 router.post(
   "/create",
   protect,

@@ -6,7 +6,7 @@ import { Class } from '../models/class.model';
 import { StuAssignToClass } from '../models/stuAssignToClass.model';
 import { assertClass, assertUser, sameId } from '../services/access.service';
 import { uploadToCloudinary } from '../utils/cloudinary';
-import { createNotification, notifyStudentFamily } from '../sockets/notification.service';
+import { createNotification, notifyStudentFamily, emitStudentDataChanged, emitUserDataChanged } from '../sockets/notification.service';
 
 const assignment = async (actor: any, id: string, write = false) => {
   const homework = await Homework.findById(id);
@@ -49,6 +49,8 @@ export const saveSubmission = catchAsync(async (req, res) => {
   if (submit) {
     const cls = await Class.findById(homework.classId);
     if (cls) await createNotification({ to: cls.teacherId, type: 'submission', id: homework._id, classId: homework.classId, studentId: req.user!._id, message: `A student submitted ${homework.title}.`, eventKey: `submission:${record._id}` });
+    // Parents see the assignment move from open to submitted right away.
+    await emitStudentDataChanged({ type: 'submission', id: homework._id, studentId: req.user!._id, classId: homework.classId });
   }
   res.json({ success: true, data: safe(record, req.user) });
 });
@@ -68,6 +70,7 @@ export const reviewSubmission = catchAsync(async (req, res) => {
   const previousScore = record.score;
   const updated = await Submission.findOneAndUpdate({ _id: record._id, updatedAt: record.updatedAt }, { $set: { score, feedback: String(req.body.feedback ?? '').slice(0, 5000), status: release ? 'released' : 'reviewed', reviewedAt: new Date(), ...(release ? { releasedAt: new Date() } : {}) }, $push: { history: { actorId: req.user!._id, score, previousScore, date: new Date(), reason: String(req.body.reason ?? '') } } }, { new: true });
   if (!updated) throw new AppError(409, 'Submission changed. Reload and retry.');
+  emitUserDataChanged(req.user!._id, { type: 'submission', id: homework._id, studentId: record.studentId, classId: homework.classId });
   if (release) await notifyStudentFamily({ studentId: record.studentId, classId: homework.classId, type: 'assignment_grade', id: homework._id, message: `A grade for ${homework.title} is available.`, eventKey: `assignment-grade:${record._id}:${updated.updatedAt.toISOString()}`, notifyStudent: req.body.notifyStudent !== false, notifyParent: req.body.notifyParent !== false });
   res.json({ success: true, data: updated });
 });

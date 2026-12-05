@@ -7,7 +7,7 @@ import { StuAssignToClass } from "../models/stuAssignToClass.model";
 import { User } from "../models/user.model";
 import { Quiz } from "../models/quiz.model";
 import { QuizResult } from "../models/quizResult.model";
-import { summarizePerformance } from "../services/classMetrics.service";
+import { averagesBy, collectGrades } from "../services/gradeAverage.service";
 import { createNotification } from "../sockets/notification.service";
 import catchAsync from "../utils/catchAsync";
 import sendResponse from "../utils/sendResponse";
@@ -150,12 +150,9 @@ export const getStudentByClass = catchAsync(async (req, res) => {
 
   const staff = currentUser.type === "teacher" || ["admin", "administrator"].includes(currentUser.role);
   const studentIds = assignments.flatMap((assignment: any) => assignment.studentId ? [assignment.studentId._id] : []);
-  const quizzes = staff && studentIds.length ? await Quiz.find({ classId }).distinct("_id") : [];
-  const results = quizzes.length ? await QuizResult.find({
-    quizId: { $in: quizzes }, studentId: { $in: studentIds },
-    "progress.status": "completed", gradeStatus: { $in: ["reviewed", "released"] },
-  }).select("studentId percentage").lean() : [];
-  const metrics = summarizePerformance(results);
+  // Assignments and assessments average together (see gradeAverage.service).
+  const { items } = staff && studentIds.length ? await collectGrades({ studentIds, classIds: [classId], staff: true }) : { items: [] };
+  const metrics = new Map([...averagesBy(items, (item) => item.studentId)].map(([id, value]) => [id, { ...value, totalPercentage: value.percentage * value.resultCount }]));
   const data = assignments.filter((assignment: any) => assignment.studentId).map((assignment: any) => {
     const item = assignment.toObject();
     const metric = metrics.get(String(item.studentId._id));

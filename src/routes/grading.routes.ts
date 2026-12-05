@@ -6,6 +6,7 @@ import gradingController, {
 } from "../controllers/grading.controller";
 import { authorizeTypes, authorizeTeacherOrAdmin, protect } from "../middlewares/auth.middleware";
 import { upload } from "../middlewares/multer.middleware";
+import { getClassGradebook } from "../controllers/gradebook.controller";
 
 const router = Router();
 router.get("/results/:resultId", protect, authorizeTypes("teacher"), gradeDetail);
@@ -117,6 +118,8 @@ router.post(
   authorizeTypes("student"),
   resourceAccess("grading"), gradingController.submitSession,
 );
+
+router.get("/gradebook/:classId", protect, resourceAccess("grading"), getClassGradebook);
 
 router.get("/:studentId", resourceAccess("grading"), getSingleStudentGrading);
 

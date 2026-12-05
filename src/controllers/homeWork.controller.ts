@@ -11,6 +11,23 @@ import catchAsync from "../utils/catchAsync";
 import { uploadToCloudinary } from "../utils/cloudinary";
 import sendResponse from "../utils/sendResponse";
 
+// Teachers paste standards, one per line (semicolons also separate). Commas
+// stay inside a standard because standard descriptions often contain them.
+export const parseStandards = (value: unknown): string[] => {
+  let list: unknown[] = [];
+  if (Array.isArray(value)) list = value;
+  else if (typeof value === "string") {
+    const text = value.trim();
+    if (text.startsWith("[")) { try { const parsed = JSON.parse(text); list = Array.isArray(parsed) ? parsed : [text]; } catch { list = [text]; } }
+    else list = text.split(/\r?\n|;/);
+  }
+  const seen = new Set<string>();
+  return list
+    .map(item => String(item ?? "").trim().slice(0, 300))
+    .filter(item => item && !seen.has(item.toLowerCase()) && seen.add(item.toLowerCase()))
+    .slice(0, 50);
+};
+
 /*************************
  * CREATE HOMEWORK       *
  *************************/
@@ -49,6 +66,7 @@ export const createHomework = catchAsync(async (req, res) => {
     }
   }
 
+  if ("standards" in data) data.standards = parseStandards(data.standards);
   const homework = await Homework.create({ ...data, file: files });
 
   if (homework.status !== 'draft') await notifyClass({ classId: homework.classId, type: 'homework', id: homework._id, message: 'New assignment: ' + homework.title, eventKey: 'homework:' + homework._id, notifyStudent: data.notifyStudent !== false && data.notifyStudent !== "false", notifyParent: data.notifyParent !== false && data.notifyParent !== "false" });
@@ -143,6 +161,7 @@ export const updateHomework = catchAsync(async (req, res) => {
     throw new AppError(httpStatus.BAD_REQUEST, "Invalid homework ID");
   const fields = ["title", "description", "dueDate", "status", "pointsPossible", "standards", "archived"];
   const updates: Record<string, any> = Object.fromEntries(fields.filter(key => key in req.body).map(key => [key, req.body[key]]));
+  if ("standards" in updates) updates.standards = parseStandards(updates.standards);
 
   if (req.files && Array.isArray(req.files)) {
     let files: { public_id: string; url: string; filename?: string }[] = [];
@@ -225,5 +244,36 @@ export const archiveHomework = catchAsync(async (req, res) => {
     success: true,
     message: `Homework ${archived ? "archived" : "unarchived"} successfully`,
     data: updatedHomework,
+  });
+});
+
+/*****************************************************
+ * DUPLICATE HOMEWORK (same standards, new due date)  *
+ *****************************************************/
+// Client: teachers copy standards and add assignments daily for a subject.
+export const duplicateHomework = catchAsync(async (req, res) => {
+  const source = await Homework.findById(req.params.id).lean();
+  if (!source) throw new AppError(httpStatus.NOT_FOUND, "Homework not found");
+  const dueDate = req.body.dueDate ? new Date(req.body.dueDate) : undefined;
+  if (dueDate && Number.isNaN(dueDate.getTime())) throw new AppError(httpStatus.BAD_REQUEST, "Invalid due date");
+  const status = req.body.status === "draft" ? "draft" : "published";
+  // Attachments stay with the original: media cleanup removes files with their owner.
+  const homework = await Homework.create({
+    classId: source.classId,
+    userId: req.body.userId ?? source.userId,
+    title: String(req.body.title ?? source.title).trim() || source.title,
+    description: req.body.description ?? source.description,
+    standards: "standards" in req.body ? parseStandards(req.body.standards) : source.standards ?? [],
+    pointsPossible: source.pointsPossible ?? 100,
+    studentIds: source.studentIds ?? [],
+    status,
+    ...(dueDate ? { dueDate } : {}),
+  });
+  if (status !== "draft") await notifyClass({ classId: homework.classId, type: "homework", id: homework._id, message: "New assignment: " + homework.title, eventKey: "homework:" + homework._id });
+  sendResponse(res, {
+    statusCode: httpStatus.CREATED,
+    success: true,
+    message: "Homework duplicated successfully",
+    data: homework,
   });
 });

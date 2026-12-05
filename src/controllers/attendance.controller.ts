@@ -9,6 +9,7 @@ import httpStatus from "http-status";
 import { buildMetaPagination, getPaginationParams } from "../utils/pagination";
 import { Types } from "mongoose";
 import { selectedStudentIds } from '../services/access.service';
+import { emitStudentDataChanged } from "../sockets/notification.service";
 
 /**************************************
  * CREATE ATTENDANCE FOR ENTIRE CLASS *
@@ -74,6 +75,8 @@ export const createClassAttendance = catchAsync(async (req, res) => {
   const inserted = attendanceDocument.length
     ? await Attendance.insertMany(attendanceDocument)
     : [];
+  // Realtime: parents and students see new attendance rows right away.
+  await Promise.all(inserted.map((record: any) => emitStudentDataChanged({ type: "attendance", id: record._id, studentId: record.userId, classId: record.classId, alsoTo: [req.user?._id] })));
 
   sendResponse(res, {
     statusCode: inserted.length ? httpStatus.CREATED : httpStatus.OK,
@@ -170,6 +173,7 @@ export const changeAttendanceStatus = catchAsync(async (req, res) => {
   if (!updatedAttendance) {
     throw new AppError(httpStatus.NOT_FOUND, "Attendance not found");
   }
+  await emitStudentDataChanged({ type: "attendance", id: updatedAttendance._id, studentId: updatedAttendance.userId, classId: updatedAttendance.classId, alsoTo: [req.user?._id] });
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
