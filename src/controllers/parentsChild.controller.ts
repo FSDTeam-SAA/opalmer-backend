@@ -5,7 +5,8 @@ import { Request, Response } from 'express'
 import mongoose from 'mongoose'
 import { User } from '../models/user.model'
 import { ParentsChild } from '../models/parentsChild.model'
-import { QuizResult } from '../models/quizResult.model'
+import { StuAssignToClass } from '../models/stuAssignToClass.model'
+import { averageOf, collectGrades } from '../services/gradeAverage.service'
 import AppError from '../errors/AppError'
 import catchAsync from '../utils/catchAsync'
 import sendResponse from '../utils/sendResponse'
@@ -141,11 +142,11 @@ export const getChildrenByParentId = catchAsync(
       validChildren.map(async (relation: any) => {
         let childData = relation.childId;
         if (childData && childData._id) {
-          // Fetch completed quiz results for this child
-          const quizResults = await QuizResult.find({
-            studentId: childData._id,
-            'progress.status': 'completed', gradeStatus: 'released'
-          });
+          // Released assignment and assessment grades, averaged together.
+          const classIds = await StuAssignToClass.find({ studentId: childData._id }).distinct('classId')
+          const { items } = await collectGrades({ studentIds: [childData._id], classIds })
+          const average = averageOf(items)
+          const quizResults = average === null ? [] : [{ percentage: average }]
 
           const relationObj = relation.toObject();
           return {

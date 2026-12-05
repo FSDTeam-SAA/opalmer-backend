@@ -3,7 +3,7 @@ import { resourceAccess } from "../middlewares/resourceAccess.middleware";
 import { Router } from "express";
 
 import { protect, authorizeTypes } from "../middlewares/auth.middleware";
-import { archiveHomework, createHomework, deleteHomework, getHomeworkByClass, getHomeworkById, getHomeworkByUser, updateHomework } from "../controllers/homeWork.controller";
+import { archiveHomework, createHomework, deleteHomework, duplicateHomework, getHomeworkByClass, getHomeworkById, getHomeworkByUser, updateHomework } from "../controllers/homeWork.controller";
 import { upload } from "../middlewares/multer.middleware";
 
 
@@ -58,6 +58,14 @@ router.delete(
     protect,
     authorizeTypes("teacher"),
     resourceAccess("homework"), deleteHomework
+);
+
+// Duplicate homework with the same standards for a new day (teacher only)
+router.post(
+    "/:id/duplicate",
+    protect,
+    authorizeTypes("teacher"),
+    resourceAccess("homework"), duplicateHomework
 );
 
 // Archive homework (teacher only)

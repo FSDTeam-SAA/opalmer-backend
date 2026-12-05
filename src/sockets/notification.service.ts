@@ -37,6 +37,18 @@ export const notifyStudentFamily = async (event: Omit<Event, 'to'> & { studentId
   if (event.notifyParent !== false) for (const parent of await ParentsChild.find({ childId: event.studentId }).distinct('parentId')) recipients.add(String(parent));
   await Promise.all([...recipients].map(to => createNotification({ ...event, to })));
 };
+// Data-only realtime refresh: tells the student, their parents and any extra
+// users (e.g. the class teacher on other devices) to reload, without creating
+// a notification. Use for frequent edits such as attendance marks.
+export const emitStudentDataChanged = async (event: { type: string; id?: any; studentId: any; classId?: any; alsoTo?: any[] }) => {
+  const payload = { type: event.type, id: event.id, studentId: event.studentId, classId: event.classId };
+  const parents = await ParentsChild.find({ childId: event.studentId }).distinct('parentId');
+  const recipients = new Set([String(event.studentId), ...parents.map(String), ...(event.alsoTo ?? []).filter(Boolean).map(String)]);
+  for (const to of recipients) emitToRoom(`user:${to}`, 'dataChanged', payload);
+};
+export const emitUserDataChanged = (to: any, event: { type: string; id?: any; studentId?: any; classId?: any }) => {
+  if (to) emitToRoom(`user:${String(to)}`, 'dataChanged', { type: event.type, id: event.id, studentId: event.studentId, classId: event.classId });
+};
 export const notifyClass = async (event: Omit<Event, 'to'> & { classId: any; notifyStudent?: boolean; notifyParent?: boolean }) => {
   const students = await StuAssignToClass.find({ classId: event.classId }).distinct('studentId');
   await Promise.all(students.map(studentId => notifyStudentFamily({ ...event, studentId })));

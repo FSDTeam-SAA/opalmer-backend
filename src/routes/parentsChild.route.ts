@@ -9,12 +9,14 @@ import {
   getParentsByChildId,
 } from '../controllers/parentsChild.controller'
 import { authorizeTypes, protect } from '../middlewares/auth.middleware'
+import { getChildSummary } from '../controllers/gradebook.controller'
 
 const router = express.Router()
 router.post("/invitations", protect, authorizeRoles("admin", "administrator"), inviteGuardian)
 
 router.post('/', protect, authorizeTypes('parent'), resourceAccess("parent/child"), createParentsChild)
 router.delete('/:id', protect, authorizeTypes('parent'), resourceAccess("parent/child"), deleteParentsChild)
+router.get('/summary', protect, authorizeTypes('parent'), resourceAccess("parent/child"), getChildSummary)
 router.get('/parent/:parentId', protect, authorizeTypes('parent'), resourceAccess("parent/child"), getChildrenByParentId)
 router.get(
   '/child/:childId',

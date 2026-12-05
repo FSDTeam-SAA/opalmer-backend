@@ -6,6 +6,10 @@ const behaviorSchema: Schema<IBehavior> = new Schema(
     teacherId: { type: Schema.Types.ObjectId, ref: "User" },
     studentId: { type: Schema.Types.ObjectId, ref: "User", required: true },
     message: { type: String, required: true },
+    // Numbered behavior code from constants/behaviorCodes.ts; codeLabel keeps
+    // the label the teacher saw even if the list is edited later.
+    code: { type: Number, index: true },
+    codeLabel: { type: String },
     tags: { type: [String], default: [] },
     points: { type: Number, default: 0 },
     severity: { type: String, enum: ["normal", "urgent"], default: "normal" },

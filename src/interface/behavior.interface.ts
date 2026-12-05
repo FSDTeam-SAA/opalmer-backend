@@ -4,6 +4,8 @@ export interface IBehavior extends Document {
   teacherId: Types.ObjectId
   studentId: Types.ObjectId
   message: string
+  code?: number
+  codeLabel?: string
   tags?: string[]
   points?: number
   severity?: "normal" | "urgent"

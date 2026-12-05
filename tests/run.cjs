@@ -20,3 +20,4 @@ require("./message-validation.test.cjs");
 require("./notification-preferences.test.cjs");
 require("./media-delivery.test.cjs");
 require("./student-quiz-status.test.cjs");
+require("./client-feedback.test.cjs");

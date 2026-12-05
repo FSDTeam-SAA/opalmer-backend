@@ -3,6 +3,7 @@ import { Quiz } from '../models/quiz.model';
 import { QuizQA } from '../models/quizQA.model';
 import { QuizResult } from '../models/quizResult.model';
 import { assertClass } from './access.service';
+import { emitUserDataChanged } from '../sockets/notification.service';
 import { quizDeadline, remainingSeconds, scoreAnswers } from './scoring.service';
 
 const assessment = async (actor: any, quizId: string) => {
@@ -65,5 +66,10 @@ export const saveAssessment = async (actor: any, quizId: string, submitted: any[
   const update = submit ? { answers: graded.answers, score: graded.score, percentage: graded.percentage, progress, submittedAt: new Date() } : { answers: merged, progress };
   const saved = await QuizResult.findOneAndUpdate({ _id: result._id, 'progress.status': 'ongoing', updatedAt: result.updatedAt }, { $set: update }, { new: true });
   if (!saved) throw new AppError(409, 'Progress changed. Reload the assessment and retry.');
+  if (submit) {
+    // Realtime: the teacher's lists update as soon as a student submits.
+    const quiz = await Quiz.findById(quizId).select('teacherId classId');
+    if (quiz) emitUserDataChanged(quiz.teacherId, { type: 'quiz_result', id: quiz._id, studentId: actor._id, classId: quiz.classId });
+  }
   return studentResult(saved);
 };

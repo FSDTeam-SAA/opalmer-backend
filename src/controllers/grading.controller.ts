@@ -12,6 +12,7 @@ import { User } from "../models/user.model";
 import catchAsync from "../utils/catchAsync";
 import { uploadToCloudinary } from "../utils/cloudinary";
 import sendResponse from "../utils/sendResponse";
+import { averageOf, collectGrades, gradeBand } from "../services/gradeAverage.service";
 
 type QuestionPayload = {
   question: string;
@@ -287,47 +288,39 @@ const buildProgressRecords = async (studentId: string, classId?: string) => {
     quizFilter.classId = classId;
   }
 
-  const sessions = await Quiz.find(quizFilter).select("_id");
-  const sessionIds = sessions.map((session) => session._id);
+  // Assignments (homework) and assessments (quizzes) average together.
+  const classIds = quizFilter.classId
+    ? [quizFilter.classId]
+    : await StuAssignToClass.find({ studentId }).distinct("classId");
+  const { items } = await collectGrades({ studentIds: [studentId], classIds });
+  const classes = await Class.find({ _id: { $in: [...new Set(items.map((item) => item.classId))] } })
+    .select("subject grade section teacherId")
+    .populate("teacherId", "username Id type role")
+    .lean();
+  const classById = new Map(classes.map((cls: any) => [String(cls._id), cls]));
 
-  const results = await QuizResult.find({
-    studentId,
-    quizId: { $in: sessionIds },
-    "progress.status": "completed",
-    gradeStatus: "released",
-  })
-    .populate({
-      path: "quizId",
-      select: "title classId time teacherId created_at",
-      populate: [
-        { path: "classId", select: "subject grade section" },
-        { path: "teacherId", select: "username Id type role" },
-      ],
-    })
-    .sort({ updatedAt: -1 });
+  const records = items
+    .sort((x, y) => new Date(y.date ?? 0).getTime() - new Date(x.date ?? 0).getTime())
+    .map((item) => {
+      const cls: any = classById.get(item.classId);
+      return {
+        _id: item.resultId,
+        sessionId: item.itemId,
+        kind: item.kind,
+        title: item.title,
+        date: item.date,
+        score: item.score ?? 0,
+        totalQuestions: item.totalQuestions ?? 0,
+        pointsPossible: item.pointsPossible ?? null,
+        percentage: item.percentage,
+        band: gradeBand(item.percentage),
+        status: "completed",
+        class: cls ? { _id: cls._id, subject: cls.subject, grade: cls.grade, section: cls.section } : null,
+        teacher: cls?.teacherId ?? null,
+      };
+    });
 
-  const records = results.map((result: any) => {
-    const session = result.quizId;
-    return {
-      _id: result._id,
-      sessionId: session?._id,
-      title: session?.title ?? "Grading Session",
-      date: result.updatedAt ?? result.createdAt,
-      score: result.score ?? 0,
-      totalQuestions: result.progress?.totalQuestions ?? result.answers.length,
-      percentage: result.percentage ?? 0,
-      status: result.progress?.status ?? "completed",
-      class: session?.classId ?? null,
-      teacher: session?.teacherId ?? null,
-    };
-  });
-
-  const overallPercentage = records.length
-    ? Math.round(
-        records.reduce((sum, record) => sum + record.percentage, 0) /
-          records.length,
-      )
-    : 0;
+  const overallPercentage = averageOf(items) ?? 0;
 
   return {
     summary: {
