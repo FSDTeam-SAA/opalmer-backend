@@ -5,6 +5,7 @@ export interface IClass extends Document {
   subject: string
   section: string
   schedule: string
+  period?: number | null
   teacherId: Types.ObjectId
   created_at?: Date
   updated_at?: Date

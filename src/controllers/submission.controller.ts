@@ -74,3 +74,70 @@ export const reviewSubmission = catchAsync(async (req, res) => {
   if (release) await notifyStudentFamily({ studentId: record.studentId, classId: homework.classId, type: 'assignment_grade', id: homework._id, message: `A grade for ${homework.title} is available.`, eventKey: `assignment-grade:${record._id}:${updated.updatedAt.toISOString()}`, notifyStudent: req.body.notifyStudent !== false, notifyParent: req.body.notifyParent !== false });
   res.json({ success: true, data: updated });
 });
+
+/** Score a teacher typed: required, a number, within the assignment's points. */
+export const parseTeacherScore = (value: unknown, pointsPossible: number | null | undefined) => {
+  const points = Number(pointsPossible) > 0 ? Number(pointsPossible) : 100;
+  const score = typeof value === 'string' ? Number(value.trim()) : Number(value);
+  if (value === undefined || value === null || value === '' || !Number.isFinite(score)) throw new AppError(400, 'Enter a score');
+  if (score < 0 || score > points) throw new AppError(400, `Score must be between 0 and ${points}`);
+  return score;
+};
+
+/**
+ * Client: "how grades are added and linked to assignments" was unclear, and
+ * teachers could only grade work handed in through the app. This grades any
+ * student on the class roster from the gradebook, with or without an online
+ * submission (paper or in-class work). A grade that is already released stays
+ * released when edited, so students never lose sight of it.
+ */
+export const gradeStudent = catchAsync(async (req, res) => {
+  const homework = await assignment(req.user, req.params.id, true);
+  const studentId = String(req.params.studentId);
+  if (!(await StuAssignToClass.exists({ classId: homework.classId, studentId }))) throw new AppError(404, 'This student is not in the class');
+  if (homework.studentIds?.length && !homework.studentIds.some(s => sameId(s, studentId))) throw new AppError(400, 'This assignment is not assigned to this student');
+  const score = parseTeacherScore(req.body.score, homework.pointsPossible);
+  const existing = await Submission.findOne({ homeworkId: homework._id, studentId });
+  const wasReleased = existing?.status === 'released';
+  const release = req.body.release === true || wasReleased;
+  const now = new Date();
+  const filter: any = existing ? { _id: existing._id, updatedAt: existing.updatedAt } : { homeworkId: homework._id, studentId };
+  let updated;
+  try {
+    updated = await Submission.findOneAndUpdate(filter, {
+      $set: {
+        classId: homework.classId, score, feedback: String(req.body.feedback ?? '').slice(0, 5000),
+        status: release ? 'released' : 'reviewed', reviewedAt: now,
+        ...(release && !wasReleased ? { releasedAt: now } : {}),
+      },
+      $setOnInsert: { source: 'teacher' },
+      $push: { history: { actorId: req.user!._id, score, previousScore: existing?.score, date: now, reason: String(req.body.reason ?? '') } },
+    }, { new: true, upsert: !existing, runValidators: true });
+  } catch (error: any) {
+    if (error?.code === 11000) throw new AppError(409, 'This grade changed. Reload and retry.');
+    throw error;
+  }
+  if (!updated) throw new AppError(409, 'This grade changed. Reload and retry.');
+  emitUserDataChanged(req.user!._id, { type: 'submission', id: homework._id, studentId, classId: homework.classId });
+  if (release && (!wasReleased || existing?.score !== score)) {
+    await notifyStudentFamily({ studentId, classId: homework.classId, type: 'assignment_grade', id: homework._id, message: `A grade for ${homework.title} is available.`, eventKey: `assignment-grade:${updated._id}:${updated.updatedAt.toISOString()}`, notifyStudent: req.body.notifyStudent !== false, notifyParent: req.body.notifyParent !== false });
+  } else {
+    await emitStudentDataChanged({ type: 'submission', id: homework._id, studentId, classId: homework.classId });
+  }
+  res.json({ success: true, data: updated });
+});
+
+/** Releases every reviewed (not yet visible) grade of one assignment at once. */
+export const releaseGrades = catchAsync(async (req, res) => {
+  const homework = await assignment(req.user, req.params.id, true);
+  const pending = await Submission.find({ homeworkId: homework._id, status: 'reviewed' }).select('_id studentId');
+  const now = new Date();
+  const result = pending.length
+    ? await Submission.updateMany({ _id: { $in: pending.map(row => row._id) }, status: 'reviewed' }, { $set: { status: 'released', releasedAt: now } })
+    : { modifiedCount: 0 };
+  for (const row of pending) {
+    await notifyStudentFamily({ studentId: row.studentId, classId: homework.classId, type: 'assignment_grade', id: homework._id, message: `A grade for ${homework.title} is available.`, eventKey: `assignment-grade:${row._id}:${now.toISOString()}` });
+  }
+  emitUserDataChanged(req.user!._id, { type: 'submission', id: homework._id, classId: homework.classId });
+  res.json({ success: true, data: { released: result.modifiedCount } });
+});

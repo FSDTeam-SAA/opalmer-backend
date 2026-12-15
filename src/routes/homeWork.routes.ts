@@ -1,4 +1,4 @@
-import { getSubmission, saveSubmission, assignmentSubmissions, reviewSubmission } from "../controllers/submission.controller";
+import { getSubmission, saveSubmission, assignmentSubmissions, reviewSubmission, gradeStudent, releaseGrades } from "../controllers/submission.controller";
 import { resourceAccess } from "../middlewares/resourceAccess.middleware";
 import { Router } from "express";
 
@@ -12,6 +12,9 @@ router.get('/:id/submission', protect, resourceAccess('homework'), getSubmission
 router.post('/:id/submission', protect, authorizeTypes('student'), upload.array('files', 10), resourceAccess('homework'), saveSubmission);
 router.get('/:id/submissions', protect, authorizeTypes('teacher'), resourceAccess('homework'), assignmentSubmissions);
 router.patch('/:id/submissions/:submissionId/review', protect, authorizeTypes('teacher'), resourceAccess('homework'), reviewSubmission);
+// Gradebook: grade any student on the roster (online hand-in or not), and release all reviewed grades.
+router.put('/:id/grades/:studentId', protect, authorizeTypes('teacher'), resourceAccess('homework'), gradeStudent);
+router.post('/:id/release', protect, authorizeTypes('teacher'), resourceAccess('homework'), releaseGrades);
 
 
 // Create homework (teacher only)

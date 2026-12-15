@@ -8,6 +8,9 @@ const classSchema: Schema<IClass> = new Schema(
     subject: { type: String, required: true },
     section: { type: String },
     schedule: { type: String },
+    // School period (1st, 2nd, ...) so a teacher with several classes a day
+    // can tell them apart and see them in day order.
+    period: { type: Number, min: 1, max: 12 },
   },
   { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } }
 )
