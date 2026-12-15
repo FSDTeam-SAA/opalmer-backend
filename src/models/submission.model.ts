@@ -7,6 +7,8 @@ const schema = new Schema({
   response: { type: String, default: '', maxlength: 50000 },
   files: [{ url: String, public_id: String, filename: String }],
   status: { type: String, enum: ['draft', 'submitted', 'reviewed', 'released'], default: 'draft' },
+  // 'teacher' = graded straight from the gradebook (paper or in-class work, no online hand-in).
+  source: { type: String, enum: ['student', 'teacher'], default: 'student' },
   submittedAt: Date, reviewedAt: Date, releasedAt: Date,
   score: { type: Number, min: 0 }, feedback: String,
   history: { type: [Schema.Types.Mixed], default: [] },

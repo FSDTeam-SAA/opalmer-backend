@@ -24,6 +24,17 @@ export const GRADE_LEGEND = [
 ];
 
 type CellStatus = "graded" | "pending" | "missing" | "upcoming" | "not_assigned";
+interface GradebookCell {
+  percentage: number | null;
+  band: string;
+  status: CellStatus;
+  /** Raw points (assignments) or correct answers (quizzes); null until graded. */
+  score: number | null;
+  /** false = graded but students and parents cannot see it yet. */
+  released: boolean;
+  /** Submission or quiz result to open; null when nothing was handed in. */
+  resultId: string | null;
+}
 
 // One cell of the grid when nothing is graded yet.
 export const ungradedStatus = (column: Pick<GradeColumn, "kind" | "date" | "studentIds">, studentId: string, attempted: boolean, now = new Date()): CellStatus => {
@@ -52,15 +63,16 @@ export const getClassGradebook = catchAsync(async (req, res) => {
   const assessmentIds = columns.filter((column) => column.kind === "assessment").map((column) => column.itemId);
   const [submissions, attempts] = await Promise.all([
     assignmentIds.length
-      ? Submission.find({ homeworkId: { $in: assignmentIds }, studentId: { $in: studentIds }, status: { $ne: "draft" } }).select("homeworkId studentId").lean()
+      ? Submission.find({ homeworkId: { $in: assignmentIds }, studentId: { $in: studentIds }, status: { $ne: "draft" } }).select("_id homeworkId studentId").lean()
       : [],
     assessmentIds.length
-      ? QuizResult.find({ quizId: { $in: assessmentIds }, studentId: { $in: studentIds } }).select("quizId studentId").lean()
+      ? QuizResult.find({ quizId: { $in: assessmentIds }, studentId: { $in: studentIds } }).select("_id quizId studentId").lean()
       : [],
   ]);
-  const attempted = new Set([
-    ...submissions.map((row: any) => `${row.studentId}:${row.homeworkId}`),
-    ...attempts.map((row: any) => `${row.studentId}:${row.quizId}`),
+  // key -> submission / quiz result ID, so a pending cell can open the work to grade.
+  const attempted = new Map<string, string>([
+    ...submissions.map((row: any): [string, string] => [`${row.studentId}:${row.homeworkId}`, String(row._id)]),
+    ...attempts.map((row: any): [string, string] => [`${row.studentId}:${row.quizId}`, String(row._id)]),
   ]);
 
   const averages = averagesBy(items, (item) => item.studentId);
@@ -68,14 +80,18 @@ export const getClassGradebook = catchAsync(async (req, res) => {
   const rows = students
     .map((student: any) => {
       const id = String(student._id);
-      const cells: Record<string, { percentage: number | null; band: string; status: CellStatus }> = {};
+      const cells: Record<string, GradebookCell> = {};
       for (const column of columns) {
-        const item = graded.get(`${id}:${column.itemId}`);
-        const status = item ? "graded" : ungradedStatus(column, id, attempted.has(`${id}:${column.itemId}`), now);
+        const key = `${id}:${column.itemId}`;
+        const item = graded.get(key);
+        const status = item ? "graded" : ungradedStatus(column, id, attempted.has(key), now);
         cells[column.itemId] = {
           percentage: item?.percentage ?? null,
           band: item ? gradeBand(item.percentage) : status === "missing" ? "missing" : "none",
           status,
+          score: item?.score ?? null,
+          released: item?.released ?? false,
+          resultId: item?.resultId ?? attempted.get(key) ?? null,
         };
       }
       const average = averages.get(id)?.percentage ?? null;
@@ -97,7 +113,7 @@ export const getClassGradebook = catchAsync(async (req, res) => {
     success: true,
     message: "Gradebook fetched successfully",
     data: {
-      class: { _id: cls._id, subject: cls.subject, grade: cls.grade, section: cls.section },
+      class: { _id: cls._id, subject: cls.subject, grade: cls.grade, section: cls.section, period: cls.period ?? null },
       columns: columns.map(({ studentIds: _unused, ...column }) => column),
       students: rows,
       classAverage: averageOf(items),

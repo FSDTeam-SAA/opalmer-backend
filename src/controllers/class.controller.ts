@@ -12,11 +12,35 @@ import { createNotification } from "../sockets/notification.service";
 import catchAsync from "../utils/catchAsync";
 import sendResponse from "../utils/sendResponse";
 
+/**
+ * Optional school period (1-12). undefined = not sent (keep as is),
+ * null = cleared by the teacher.
+ */
+export const parsePeriod = (value: unknown): number | null | undefined => {
+  if (value === undefined) return undefined;
+  if (value === null || value === "") return null;
+  const period = Number(value);
+  if (!Number.isInteger(period) || period < 1 || period > 12) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Period must be a whole number from 1 to 12");
+  }
+  return period;
+};
+
+/** Day order for a teacher's classes: by period, then oldest first; no period last. */
+export const byPeriod = (a: any, b: any) =>
+  (a.period ?? 99) - (b.period ?? 99) ||
+  new Date(a.created_at ?? 0).getTime() - new Date(b.created_at ?? 0).getTime();
+
+/** "7 Math A (P2)" style label for notifications. */
+const classLabel = (cls: any) =>
+  [cls.grade, cls.subject, cls.section].filter(Boolean).join(" ") + (cls.period ? ` (P${cls.period})` : "");
+
 /******************
  * CREATE CLASS *
  ******************/
 export const createClass = catchAsync(async (req, res) => {
   const { teacherId, grade, subject, section, schedule } = req.body;
+  const period = parsePeriod(req.body.period);
 
   if (!teacherId || !grade || !subject) {
     throw new AppError(
@@ -31,13 +55,14 @@ export const createClass = catchAsync(async (req, res) => {
     subject,
     section,
     schedule,
+    ...(period ? { period } : {}),
   });
 
   const adminUsers = await User.findOne({ role: "admin" });
 
   if (adminUsers) await createNotification({
     to: new mongoose.Types.ObjectId(adminUsers._id as any),
-    message: `New class created: ${newClass.grade} ${newClass.subject} ${newClass.section}`,
+    message: `New class created: ${classLabel(newClass)}`,
     type: "class",
     id: newClass._id as any,
   });
@@ -120,10 +145,10 @@ export const getAllClasses = catchAsync(async (req, res) => {
 export const getClassesByTeacher = catchAsync(async (req, res) => {
   const { teacherId } = req.params;
 
-  const classes = await Class.find({ teacherId }).populate(
+  const classes = (await Class.find({ teacherId }).populate(
     "teacherId",
     "username email",
-  );
+  )).sort(byPeriod);
 
   const result = await Promise.all(
     classes.map(async (cls) => {
@@ -189,10 +214,11 @@ export const getClassesByTeacher = catchAsync(async (req, res) => {
 export const updateClass = catchAsync(async (req, res) => {
   const { id } = req.params;
   const { grade, subject, section, schedule } = req.body;
+  const period = parsePeriod(req.body.period);
 
   const updatedClass = await Class.findByIdAndUpdate(
     id,
-    { grade, subject, section, schedule },
+    { grade, subject, section, schedule, ...(period !== undefined ? { period } : {}) },
     { new: true },
   );
 
@@ -204,7 +230,7 @@ export const updateClass = catchAsync(async (req, res) => {
 
   if (adminUsers) await createNotification({
     to: new mongoose.Types.ObjectId(adminUsers._id as any),
-    message: `New class updated: ${updatedClass.grade} ${updatedClass.subject} ${updatedClass.section}`,
+    message: `Class updated: ${classLabel(updatedClass)}`,
     type: "class",
     id: updatedClass._id as any,
   });

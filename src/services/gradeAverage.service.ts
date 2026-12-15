@@ -24,6 +24,8 @@ export interface GradeItem {
   score?: number;
   pointsPossible?: number;
   totalQuestions?: number;
+  /** Visible to the student and parents (staff also see reviewed grades). */
+  released: boolean;
 }
 
 export interface GradeColumn {
@@ -74,14 +76,14 @@ export const collectGrades = async (options: { studentIds: unknown[]; classIds?:
     homeworkId: { $in: homework.map((hw: any) => hw._id) },
     studentId: { $in: studentIds },
     status: { $in: options.staff ? ['reviewed', 'released'] : ['released'] },
-  }).select('homeworkId studentId score releasedAt reviewedAt updatedAt').lean() : [];
+  }).select('homeworkId studentId score status releasedAt reviewedAt updatedAt').lean() : [];
 
   const results = quizzes.length ? await QuizResult.find({
     quizId: { $in: quizzes.map((quiz: any) => quiz._id) },
     studentId: { $in: studentIds },
     'progress.status': 'completed',
     gradeStatus: { $in: options.staff ? ['reviewed', 'released'] : ['released'] },
-  }).select('quizId studentId score percentage progress.totalQuestions updatedAt').lean() : [];
+  }).select('quizId studentId score percentage gradeStatus progress.totalQuestions updatedAt').lean() : [];
 
   const items: GradeItem[] = [];
   for (const submission of submissions as any[]) {
@@ -93,6 +95,7 @@ export const collectGrades = async (options: { studentIds: unknown[]; classIds?:
       resultId: String(submission._id), kind: 'assignment', title: hw.title,
       date: submission.releasedAt ?? submission.reviewedAt ?? submission.updatedAt,
       percentage, score: submission.score, pointsPossible: hw.pointsPossible ?? 100,
+      released: submission.status === 'released',
     });
   }
   for (const result of results as any[]) {
@@ -103,6 +106,7 @@ export const collectGrades = async (options: { studentIds: unknown[]; classIds?:
       studentId: String(result.studentId), classId: String(quiz.classId), itemId: String(quiz._id),
       resultId: String(result._id), kind: 'assessment', title: quiz.title, date: result.updatedAt,
       percentage: Math.round(percentage), score: result.score, totalQuestions: result.progress?.totalQuestions,
+      released: result.gradeStatus === 'released',
     });
   }
   return { items, columns };
