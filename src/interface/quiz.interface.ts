@@ -1,5 +1,8 @@
 import { Model, Types } from 'mongoose'
 
+export const RESULTS_MODES = ['teacher_review', 'immediate'] as const
+export type ResultsMode = (typeof RESULTS_MODES)[number]
+
 export interface IQuiz {
   _id?: Types.ObjectId
   teacherId: Types.ObjectId // reference to User
@@ -9,6 +12,7 @@ export interface IQuiz {
   image?: string
   time: number // duration in minutes
   status?: 'draft' | 'published'
+  resultsMode?: ResultsMode
   created_at?: Date
   updated_at?: Date
   // Computed by list-endpoint aggregation (withQuestionCount); not persisted.

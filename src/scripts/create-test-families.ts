@@ -18,7 +18,8 @@ async function main() {
   const roster = Array.from({ length: 10 }, (_, index) => {
     const number = String(index + 1).padStart(2, '0');
     return {
-      parentId: `parent-test-${number}`, studentId: `student-test-${number}`,
+      // Test students use school IDs TEST-1001 … TEST-1010 so they are easy to spot in the app.
+      parentId: `parent-test-${number}`, studentId: `TEST-${1000 + index + 1}`,
       parentName: `Test Parent ${number}`, studentName: `Test Student ${number}`,
       parentPassword: randomBytes(15).toString('base64url'),
       studentPassword: randomBytes(15).toString('base64url'),

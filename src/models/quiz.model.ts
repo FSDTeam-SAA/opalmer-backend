@@ -1,6 +1,6 @@
 import { mediaCleanupPlugin } from '../utils/mediaCleanup.plugin';
 import mongoose, { Schema } from 'mongoose'
-import { IQuiz, QuizModel } from '../interface/quiz.interface'
+import { IQuiz, QuizModel, RESULTS_MODES } from '../interface/quiz.interface'
 
 const quizSchema: Schema<IQuiz> = new Schema(
   {
@@ -16,6 +16,13 @@ const quizSchema: Schema<IQuiz> = new Schema(
       type: String,
       enum: ['draft', 'published'],
       default: 'draft',
+    },
+    // 'immediate' releases the auto-graded score to the student on submit;
+    // 'teacher_review' keeps it pending until the teacher reviews/releases it.
+    resultsMode: {
+      type: String,
+      enum: RESULTS_MODES,
+      default: 'teacher_review',
     },
   },
   { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } }

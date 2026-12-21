@@ -1,3 +1,4 @@
+import { mediaCleanupPlugin } from '../utils/mediaCleanup.plugin';
 import mongoose, { Schema } from 'mongoose'
 import { IQuizResult } from '../interface/quizResult.interface'
 
@@ -31,6 +32,11 @@ const quizResultSchema = new Schema<IQuizResult>(
     reviewedBy: { type: Schema.Types.ObjectId, ref: 'User' },
     releasedAt: { type: Date },
     history: { type: [Schema.Types.Mixed], default: [] },
+    // 'scan' = graded from a photo of a paper answer sheet (POST /grading/scan).
+    source: { type: String, enum: ['online', 'scan'], default: 'online' },
+    scanImage: { type: String, default: '' },
+    // true when the score was released automatically (quiz resultsMode 'immediate').
+    autoGraded: { type: Boolean, default: false },
     score: { type: Number, default: 0 }, // correct answers count
     percentage: { type: Number, default: 0 },
   },
@@ -38,6 +44,7 @@ const quizResultSchema = new Schema<IQuizResult>(
 )
 
 quizResultSchema.index({ quizId: 1, studentId: 1 }, { unique: true });
+quizResultSchema.plugin(mediaCleanupPlugin, { model: 'QuizResult' });
 
 export const QuizResult = mongoose.model(
   'QuizResult',

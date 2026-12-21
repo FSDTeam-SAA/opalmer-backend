@@ -22,3 +22,4 @@ require("./media-delivery.test.cjs");
 require("./student-quiz-status.test.cjs");
 require("./client-feedback.test.cjs");
 require("./gradebook-classes.test.cjs");
+require("./scan-feed-results.test.cjs");

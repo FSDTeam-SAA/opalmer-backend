@@ -1,4 +1,4 @@
-import { startAssessment, saveAssessment } from "../services/assessment.service";
+import { startAssessment, saveAssessment, parseResultsMode } from "../services/assessment.service";
 import httpStatus from "http-status";
 import { Types } from "mongoose";
 import AppError from "../errors/AppError";
@@ -356,6 +356,7 @@ const normalizeCoverImage = (value: unknown): string => {
 const createSession = catchAsync(async (req, res) => {
   const teacherId = requireCurrentUserId(req);
   const { classId, title, description, time, image } = req.body;
+  const resultsMode = parseResultsMode(req.body.resultsMode);
 
   if (!title?.toString().trim()) {
     throw new AppError(httpStatus.BAD_REQUEST, "title is required");
@@ -371,6 +372,7 @@ const createSession = catchAsync(async (req, res) => {
     image: normalizeCoverImage(image),
     time: Number(time) || 5,
     status: "draft",
+    ...(resultsMode ? { resultsMode } : {}),
   });
 
   return sendResponse(res, {
@@ -438,6 +440,8 @@ const updateSession = catchAsync(async (req, res) => {
   if (req.body.image !== undefined) {
     updates.image = normalizeCoverImage(req.body.image);
   }
+  const resultsMode = parseResultsMode(req.body.resultsMode);
+  if (resultsMode) updates.resultsMode = resultsMode;
 
   const updated = await Quiz.findByIdAndUpdate(session._id, updates, {
     new: true,
@@ -715,6 +719,9 @@ const getSessionResults = catchAsync(async (req, res) => {
           result.progress?.totalQuestions ?? result.answers.length,
         percentage: result.percentage ?? 0,
         status: result.progress?.status ?? "ongoing",
+        gradeStatus: result.gradeStatus ?? "pending_review",
+        autoGraded: result.autoGraded === true,
+        source: result.source ?? "online",
         submittedAt:
           result.progress?.status === "completed" ? result.updatedAt : null,
         updatedAt: result.updatedAt,

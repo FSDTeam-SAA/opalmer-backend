@@ -9,7 +9,7 @@ import httpStatus from "http-status";
 import { buildMetaPagination, getPaginationParams } from "../utils/pagination";
 import { Types } from "mongoose";
 import { selectedStudentIds } from '../services/access.service';
-import { emitStudentDataChanged } from "../sockets/notification.service";
+import { emitStudentDataChanged, notifyStudentFamily } from "../sockets/notification.service";
 
 /**************************************
  * CREATE ATTENDANCE FOR ENTIRE CLASS *
@@ -174,6 +174,14 @@ export const changeAttendanceStatus = catchAsync(async (req, res) => {
     throw new AppError(httpStatus.NOT_FOUND, "Attendance not found");
   }
   await emitStudentDataChanged({ type: "attendance", id: updatedAttendance._id, studentId: updatedAttendance.userId, classId: updatedAttendance.classId, alsoTo: [req.user?._id] });
+  // Families get a notification (deep link: type 'attendance' + id) only when a
+  // student is marked absent or late; other edits stay data-only refreshes.
+  if (["absent", "late"].includes(normalizedStatus)) {
+    const day = new Date(updatedAttendance.date ?? Date.now()).toISOString().slice(0, 10);
+    try {
+      await notifyStudentFamily({ type: "attendance", id: updatedAttendance._id, studentId: updatedAttendance.userId, classId: updatedAttendance.classId, message: `Marked ${normalizedStatus} on ${day}.`, eventKey: `attendance:${updatedAttendance._id}:${normalizedStatus}` });
+    } catch { /* attendance is saved; notification delivery is best effort */ }
+  }
 
   sendResponse(res, {
     statusCode: httpStatus.OK,

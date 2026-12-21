@@ -1,3 +1,4 @@
+import fs from 'fs';
 import { ErrorRequestHandler } from 'express';
 // import config from '../app/config';
 import { ZodError } from 'zod';
@@ -37,6 +38,12 @@ export const globalErrorHandler: ErrorRequestHandler = (
   // eslint-disable-next-line no-unused-vars, @typescript-eslint/no-unused-vars
   next,
 ) => {
+  // A request that fails after multer saved its upload must not leave the
+  // temp file behind in uploads/.
+  const uploaded = [req.file, ...(Array.isArray(req.files) ? req.files : Object.values(req.files ?? {}).flat())];
+  for (const file of uploaded) {
+    if (file?.path) fs.promises.rm(file.path, { force: true }).catch(() => undefined);
+  }
   // setting default values
   let statusCode = 500;
   let message = 'An unexpected error occurred';

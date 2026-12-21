@@ -1,15 +1,16 @@
-import { gradeDetail, reviewGrade, releaseGrade } from "../controllers/gradeReview.controller";
+import { gradeDetail, reviewGrade, releaseGrade, scanGrade } from "../controllers/gradeReview.controller";
 import { resourceAccess } from "../middlewares/resourceAccess.middleware";
 import { Router } from "express";
 import gradingController, {
   getSingleStudentGrading,
 } from "../controllers/grading.controller";
 import { authorizeTypes, authorizeTeacherOrAdmin, protect } from "../middlewares/auth.middleware";
-import { upload } from "../middlewares/multer.middleware";
+import { scanUpload, upload } from "../middlewares/multer.middleware";
 import { getClassGradebook } from "../controllers/gradebook.controller";
 
 const router = Router();
 router.get("/results/:resultId", protect, authorizeTypes("teacher"), gradeDetail);
+router.post("/scan", protect, authorizeTypes("teacher"), resourceAccess("grading"), scanUpload.single("image"), scanGrade);
 router.patch("/results/:resultId/review", protect, authorizeTeacherOrAdmin, reviewGrade);
 router.post("/results/:resultId/release", protect, authorizeTeacherOrAdmin, releaseGrade);
 

@@ -28,7 +28,7 @@ export const uploadToCloudinary = async (localFilePath: string) => {
     // console.log("📤 Uploading file to Cloudinary:", localFilePath);
 
     const response = await cloudinary.uploader.upload(localFilePath, {
-      resource_type: /\.(jpe?g|png|webp)$/i.test(localFilePath) ? "image" : /\.(mp4|webm|mov|mp3|m4a|wav|ogg)$/i.test(localFilePath) ? "video" : "raw",
+      resource_type: /\.(jpe?g|png|webp|heic|heif)$/i.test(localFilePath) ? "image" : /\.(mp4|webm|mov|mp3|m4a|wav|ogg)$/i.test(localFilePath) ? "video" : "raw",
     });
 
     // console.log("✅ Upload Success:", response);

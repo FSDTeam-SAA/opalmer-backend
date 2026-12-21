@@ -199,7 +199,7 @@ export const createRoom = catchAsync(async (req: Request, res: Response) => {
 
   const populatedRoom = await Room.findById(room._id).populate(
     'participants.userId',
-    'username avatar type role',
+    'username Id avatar type role',
   )
 
   res.status(201).json({
@@ -304,7 +304,7 @@ export const editRoom = catchAsync(async (req: Request, res: Response) => {
 
   const populatedRoom = await Room.findById(room._id).populate(
     'participants.userId',
-    'username avatar type',
+    'username Id avatar type',
   )
 
   res.status(200).json({
@@ -328,7 +328,7 @@ export const getRoomsByUserId = catchAsync(
     const rooms = await Room.find({
       'participants.userId': authUser._id,
     })
-      .populate('participants.userId', 'username avatar type role')
+      .populate('participants.userId', 'username Id avatar type role')
       .populate('lastMessageId')
       .sort({ updated_at: -1 })
 

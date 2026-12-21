@@ -140,8 +140,8 @@ export const getMyCallLogs = catchAsync(async (req: Request, res: Response) => {
     .sort({ created_at: -1 })
     .skip((page - 1) * limit)
     .limit(limit)
-    .populate('callerId', 'username avatar type')
-    .populate('receiverId', 'username avatar type')
+    .populate('callerId', 'username Id avatar type')
+    .populate('receiverId', 'username Id avatar type')
     .populate('roomId', 'username avatar type')
 
   const total = await CallLog.countDocuments({

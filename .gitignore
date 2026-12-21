@@ -11,3 +11,10 @@ temp_interactive_push.bat
 .env
 .env.*
 !.env.example
+
+# local debug scripts / logs (never commit — may contain secrets or hard-coded IDs)
+scratch/
+check_*.js
+fix_*.js
+*.log
+/student

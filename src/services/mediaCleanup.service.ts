@@ -16,6 +16,7 @@ export const mediaFields: Record<string, string[]> = {
   Message: ["file"],
   GroupWork: ["file"],
   Quiz: ["image"],
+  QuizResult: ["scanImage"],
   QuizQA: ["questions.imageUrl"],
   LearningTip: ["img", "imageUrl", "sections.imageUrls"],
 };

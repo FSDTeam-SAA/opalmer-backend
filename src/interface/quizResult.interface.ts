@@ -29,6 +29,9 @@ export interface IQuizResult extends Document {
   reviewedBy?: Types.ObjectId
   releasedAt?: Date
   history?: any[]
+  source?: 'online' | 'scan'
+  scanImage?: string
+  autoGraded?: boolean
   createdAt?: Date
   updatedAt?: Date
 }

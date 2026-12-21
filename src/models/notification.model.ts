@@ -1,6 +1,25 @@
 import mongoose, { Schema, Model } from 'mongoose'
 import { INotification } from '../interface/notification.interface'
 
+// Normalized deep-link category per stored notification type. `type` keeps its
+// fine-grained value (apps already route on it); `id` is the referenced record.
+const CATEGORY: Record<string, string> = {
+  grade: 'grade', quiz_result: 'grade', assignment_grade: 'grade',
+  homework: 'homework', submission: 'homework',
+  message: 'message',
+  announcement: 'announcement', admin_announcement: 'announcement',
+  attendance: 'attendance',
+  behavior: 'behavior',
+  quiz: 'quiz',
+  resource: 'resource', homework_help: 'resource',
+}
+export const notificationCategory = (type: unknown) => CATEGORY[String(type ?? '').toLowerCase()] ?? 'other'
+export const notificationLink = (doc: { type?: unknown; id?: unknown }) => ({
+  referenceId: doc.id ?? null,
+  category: notificationCategory(doc.type),
+  ...(doc.type === 'homework_help' || doc.type === 'homework' || doc.type === 'submission' || doc.type === 'assignment_grade' ? { homeworkId: doc.id ?? null } : {}),
+})
+
 const notificationSchema: Schema<INotification> = new Schema(
   {
     to: {
@@ -34,7 +53,12 @@ const notificationSchema: Schema<INotification> = new Schema(
       required: true,
     },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    // Deep-link fields for the apps (see notificationLink).
+    toJSON: { transform: (_doc, ret: any) => Object.assign(ret, notificationLink(ret)) },
+    toObject: { transform: (_doc, ret: any) => Object.assign(ret, notificationLink(ret)) },
+  }
 )
 
 notificationSchema.index({ eventKey: 1 }, { unique: true, sparse: true });

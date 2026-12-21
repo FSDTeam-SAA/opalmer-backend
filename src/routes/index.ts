@@ -1,6 +1,7 @@
 import oversightRouter from "./oversight.routes";
 import adminWorkspaceRouter from './adminWorkspace.routes';
 import teacherToolsRouter from './teacherTools.routes';
+import feedRouter from './feed.routes';
 import { protect } from "../middlewares/auth.middleware";
 import { Router } from 'express'
 import classRoutes from '../routes/class.routes'
@@ -33,6 +34,7 @@ const router = Router()
 const moduleRoutes = [
   { path: '/admin-workspace', route: adminWorkspaceRouter },
   { path: '/teacher-tools', route: teacherToolsRouter },
+  { path: '/feed', route: feedRouter },
   { path: "/oversight", route: oversightRouter },
   {
     path: '/featuresAndQuestions',

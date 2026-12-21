@@ -3,8 +3,17 @@ import { Quiz } from '../models/quiz.model';
 import { QuizQA } from '../models/quizQA.model';
 import { QuizResult } from '../models/quizResult.model';
 import { assertClass } from './access.service';
-import { emitUserDataChanged } from '../sockets/notification.service';
+import { emitUserDataChanged, notifyStudentFamily } from '../sockets/notification.service';
+import { RESULTS_MODES, ResultsMode } from '../interface/quiz.interface';
 import { quizDeadline, remainingSeconds, scoreAnswers } from './scoring.service';
+
+// Validates quiz.resultsMode from a create/update request body.
+// undefined/'' = not provided (keep current value / schema default).
+export const parseResultsMode = (value: unknown): ResultsMode | undefined => {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'string' && (RESULTS_MODES as readonly string[]).includes(value)) return value as ResultsMode;
+  throw new AppError(400, `resultsMode must be one of: ${RESULTS_MODES.join(', ')}`);
+};
 
 const assessment = async (actor: any, quizId: string) => {
   if (actor.type !== 'student') throw new AppError(403, 'A student account is required');
@@ -20,7 +29,7 @@ export const studentResult = (result: any) => {
   return {
     _id: result._id, quizId: result.quizId, sessionId: result.quizId, studentId: result.studentId,
     progress: result.progress, startedAt: result.startedAt, deadline: result.deadline,
-    gradeStatus: result.gradeStatus ?? 'pending_review',
+    gradeStatus: result.gradeStatus ?? 'pending_review', autoGraded: Boolean(result.autoGraded), releasedAt: released ? result.releasedAt : undefined,
     score: released ? result.score : undefined, correctCount: released ? result.score : undefined,
     percentage: released ? result.percentage : undefined, totalQuestions: result.progress.totalQuestions,
     feedback: released ? result.feedback : '',
@@ -40,7 +49,7 @@ export const startAssessment = async (actor: any, quizId: string) => {
   return studentResult(result);
 };
 export const saveAssessment = async (actor: any, quizId: string, submitted: any[], submit = false) => {
-  await assessment(actor, quizId);
+  const { quiz } = await assessment(actor, quizId);
   const result: any = await QuizResult.findOne({ quizId, studentId: actor._id }).select('+questionSnapshot');
   if (!result) throw new AppError(409, 'Start the assessment first');
   if (result.progress.status === 'completed') {
@@ -63,13 +72,25 @@ export const saveAssessment = async (actor: any, quizId: string, submitted: any[
   }
   const graded = scoreAnswers(qa, merged);
   const progress = { ...result.toObject().progress, answeredCount: graded.answers.filter(a => a.selectedAnswer).length, totalQuestions: graded.totalQuestions, remainingTime: remainingSeconds(deadline), status: submit ? 'completed' : 'ongoing' };
-  const update = submit ? { answers: graded.answers, score: graded.score, percentage: graded.percentage, progress, submittedAt: new Date() } : { answers: merged, progress };
+  const immediate = submit && quiz.resultsMode === 'immediate';
+  const now = new Date();
+  const update = submit
+    ? { answers: graded.answers, score: graded.score, percentage: graded.percentage, progress, submittedAt: now,
+        // Immediate quizzes skip teacher review: the auto-graded score is released on submit.
+        ...(immediate ? { gradeStatus: 'released', autoGraded: true, releasedAt: now } : {}) }
+    : { answers: merged, progress };
   const saved = await QuizResult.findOneAndUpdate({ _id: result._id, 'progress.status': 'ongoing', updatedAt: result.updatedAt }, { $set: update }, { new: true });
   if (!saved) throw new AppError(409, 'Progress changed. Reload the assessment and retry.');
   if (submit) {
     // Realtime: the teacher's lists update as soon as a student submits.
-    const quiz = await Quiz.findById(quizId).select('teacherId classId');
-    if (quiz) emitUserDataChanged(quiz.teacherId, { type: 'quiz_result', id: quiz._id, studentId: actor._id, classId: quiz.classId });
+    emitUserDataChanged(quiz.teacherId, { type: 'quiz_result', id: quiz._id, studentId: actor._id, classId: quiz.classId });
+    if (immediate) {
+      // The student sees the score in the response; tell the family too. A delivery
+      // failure must not turn a saved submission into an error.
+      try {
+        await notifyStudentFamily({ studentId: actor._id, classId: quiz.classId, type: 'grade', id: saved._id, message: `A grade for ${quiz.title} is available.`, notifyStudent: false, eventKey: `grade:${saved._id}:auto` });
+      } catch { /* best effort */ }
+    }
   }
   return studentResult(saved);
 };

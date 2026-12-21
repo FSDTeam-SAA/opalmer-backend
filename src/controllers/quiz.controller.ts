@@ -10,6 +10,7 @@ import { User } from "../models/user.model";
 import { createNotification } from "../sockets/notification.service";
 import catchAsync from "../utils/catchAsync";
 import { uploadToCloudinary } from "../utils/cloudinary";
+import { parseResultsMode } from "../services/assessment.service";
 
 // Shared aggregation that attaches `questionCount` (size of the matching
 // QuizQA.questions array) to every quiz returned by a list endpoint. Keeps
@@ -45,6 +46,8 @@ const withQuestionCount = (
         },
       },
       teacher: { $arrayElemAt: ["$teacher", 0] },
+      // Quizzes created before resultsMode existed behave as teacher_review.
+      resultsMode: { $ifNull: ["$resultsMode", "teacher_review"] },
     },
   },
   { $project: { qa: 0 } },
@@ -77,6 +80,7 @@ const getAuthorizedStudentId = (req: Request) => {
 // Create a new quiz
 export const createQuiz = catchAsync(async (req: Request, res: Response) => {
   const { teacherId, classId, title, description, time } = req.body;
+  const resultsMode = parseResultsMode(req.body.resultsMode);
 
   let imageUrl = "";
   if (req.file) {
@@ -91,6 +95,7 @@ export const createQuiz = catchAsync(async (req: Request, res: Response) => {
     description,
     image: imageUrl,
     time,
+    ...(resultsMode ? { resultsMode } : {}),
   });
 
   // =========================
@@ -107,6 +112,8 @@ export const createQuiz = catchAsync(async (req: Request, res: Response) => {
       message: `New quiz added: ${title}`,
       type: "quiz",
       id: newQuiz._id,
+      classId: newQuiz.classId,
+      studentId: stu.studentId,
     }),
   );
 
@@ -137,6 +144,8 @@ export const createQuiz = catchAsync(async (req: Request, res: Response) => {
 export const updateQuiz = catchAsync(async (req: Request, res: Response) => {
   const { quizId } = req.params;
   const updates: any = { ...req.body };
+  const resultsMode = parseResultsMode(req.body.resultsMode);
+  if (resultsMode) updates.resultsMode = resultsMode; else delete updates.resultsMode;
 
   // Handle image upload if file exists
   if (req.file) {
@@ -340,6 +349,7 @@ export const getQuizzesForStudent = catchAsync(
             },
           },
           teacher: { $arrayElemAt: ["$teacher", 0] },
+          resultsMode: { $ifNull: ["$resultsMode", "teacher_review"] },
         },
       },
       { $project: { qa: 0 } },

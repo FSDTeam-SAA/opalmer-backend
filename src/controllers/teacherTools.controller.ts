@@ -11,6 +11,9 @@ import { Class } from '../models/class.model';
 import { Quiz } from '../models/quiz.model';
 import { QuizResult } from '../models/quizResult.model';
 import { Submission } from '../models/submission.model';
+import { User } from '../models/user.model';
+import { Room } from '../models/room.model';
+import { Message } from '../models/message.model';
 
 export const requiredText = (value: unknown, name: string, max: number): string => {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > max) {
@@ -106,6 +109,10 @@ export const createResource = catchAsync(async (req, res) => {
       if (targets?.length) await Promise.all(targets.map(id => notifyStudentFamily({ ...event, studentId: id })));
       else await notifyClass(event);
     } catch { notificationWarning = 'Resource saved, but some notifications could not be sent.'; }
+  } else {
+    try {
+      await notifyClass({ classId, type: 'resource', id: resource._id, message: `New resource: ${title}`, eventKey: `resource:${resource._id}`, notifyStudent: enabled(req.body.notifyStudent), notifyParent: enabled(req.body.notifyParent) });
+    } catch { notificationWarning = 'Resource saved, but some notifications could not be sent.'; }
   }
   res.status(201).json({ success: true, data: resource, notificationWarning });
 });
@@ -155,4 +162,78 @@ export const teacherActivity = catchAsync(async (req, res) => {
     QuizResult.find({ quizId: { $in: quizzes }, 'progress.status': 'completed' }).sort({ submittedAt: -1 }).limit(5).populate('studentId', 'username Id').populate('quizId', 'title classId').lean(),
   ]);
   res.json({ success: true, data: { submissions, reviews, autoGraded } });
+});
+
+const studentRef = (student: any) => student && typeof student === 'object' && student._id
+  ? { _id: student._id, username: student.username, Id: student.Id, avatar: student.avatar } : null;
+const className = (cls: any) => [cls.subject, cls.grade !== undefined && cls.grade !== null ? `Grade ${cls.grade}` : '', cls.section].filter(Boolean).join(' · ');
+
+/** GET /teacher-tools/home — one call for the teacher home screen. */
+export const teacherHome = catchAsync(async (req, res) => {
+  const teacherId = req.user!._id;
+  const [me, classes] = await Promise.all([
+    User.findById(teacherId).select('username subjects avatar Id').lean(),
+    Class.find({ teacherId }).select('subject grade section period').sort({ period: 1, subject: 1 }).lean(),
+  ]);
+  const classIds = classes.map((cls: any) => cls._id);
+  const quizzes: any[] = classIds.length ? await Quiz.find({ classId: { $in: classIds } }).select('_id title classId').lean() : [];
+  const quizIds = quizzes.map(quiz => quiz._id);
+  const rooms = await Room.find({ 'participants.userId': teacherId }).distinct('_id');
+  const unreadFilter = { roomId: { $in: rooms }, userId: { $ne: teacherId }, readBy: { $ne: teacherId }, isDeleted: { $ne: true } };
+  const completed = { quizId: { $in: quizIds }, 'progress.status': 'completed' };
+  const studentFields = 'username Id avatar';
+
+  const [pendingReview, ungradedSubmissions, unreadMessages, submissions, quizSubmissions, pendingResults, otherResults, messages] = await Promise.all([
+    quizIds.length ? QuizResult.countDocuments({ ...completed, gradeStatus: 'pending_review' }) : 0,
+    classIds.length ? Submission.countDocuments({ classId: { $in: classIds }, status: 'submitted' }) : 0,
+    rooms.length ? Message.countDocuments(unreadFilter) : 0,
+    classIds.length ? Submission.find({ classId: { $in: classIds }, status: { $ne: 'draft' } }).sort({ submittedAt: -1 }).limit(10)
+      .populate('studentId', studentFields).populate('homeworkId', 'title').lean() : [],
+    quizIds.length ? QuizResult.find(completed).sort({ submittedAt: -1, updatedAt: -1 }).limit(10).populate('studentId', studentFields).lean() : [],
+    quizIds.length ? QuizResult.find({ ...completed, gradeStatus: 'pending_review' }).sort({ submittedAt: -1, updatedAt: -1 }).limit(10).populate('studentId', studentFields).lean() : [],
+    quizIds.length ? QuizResult.find({ ...completed, gradeStatus: { $ne: 'pending_review' } }).sort({ submittedAt: -1, updatedAt: -1 }).limit(10).populate('studentId', studentFields).lean() : [],
+    rooms.length ? Message.find({ roomId: { $in: rooms }, userId: { $ne: teacherId }, isDeleted: { $ne: true } }).sort({ created_at: -1 }).limit(5)
+      .populate('userId', 'username Id avatar type').lean() : [],
+  ]);
+  const quizById = new Map(quizzes.map(quiz => [String(quiz._id), quiz]));
+
+  const recentSubmissions = [
+    ...(submissions as any[]).map(row => ({
+      kind: 'homework' as const, id: row._id, homeworkId: row.homeworkId?._id ?? row.homeworkId, title: row.homeworkId?.title ?? '',
+      student: studentRef(row.studentId), submittedAt: row.submittedAt ?? row.updatedAt, classId: row.classId, status: row.status,
+    })),
+    ...(quizSubmissions as any[]).map(row => {
+      const quiz: any = quizById.get(String(row.quizId));
+      return {
+        kind: 'quiz' as const, id: row._id, quizId: row.quizId, title: quiz?.title ?? '',
+        student: studentRef(row.studentId), submittedAt: row.submittedAt ?? row.updatedAt, classId: quiz?.classId, status: row.gradeStatus,
+      };
+    }),
+  ].sort((a, b) => new Date(b.submittedAt ?? 0).getTime() - new Date(a.submittedAt ?? 0).getTime()).slice(0, 10);
+
+  const autoGraded = [...(pendingResults as any[]), ...(otherResults as any[])].slice(0, 10).map(row => ({
+    resultId: row._id, quizId: row.quizId, quizTitle: quizById.get(String(row.quizId))?.title ?? '',
+    student: studentRef(row.studentId), score: row.score ?? 0, total: row.progress?.totalQuestions ?? row.answers?.length ?? 0,
+    percentage: row.percentage ?? 0, gradeStatus: row.gradeStatus ?? 'pending_review', source: row.source ?? 'online',
+    autoGraded: Boolean(row.autoGraded), submittedAt: row.submittedAt ?? row.updatedAt,
+  }));
+
+  res.json({
+    success: true,
+    data: {
+      teacher: {
+        _id: teacherId, username: (me as any)?.username, Id: (me as any)?.Id, avatar: (me as any)?.avatar,
+        subjects: (me as any)?.subjects?.length ? (me as any).subjects : [...new Set(classes.map((cls: any) => cls.subject).filter(Boolean))],
+        classes: classes.map((cls: any) => ({ _id: cls._id, name: className(cls), subject: cls.subject, gradeLevel: cls.grade, section: cls.section, period: cls.period ?? null })),
+      },
+      counts: { pendingReview, ungradedSubmissions, unreadMessages },
+      recentSubmissions,
+      autoGraded,
+      recentMessages: (messages as any[]).map(row => ({
+        roomId: row.roomId, conversationId: row.roomId,
+        from: row.userId ? { _id: row.userId._id, username: row.userId.username, Id: row.userId.Id, avatar: row.userId.avatar, type: row.userId.type } : null,
+        text: row.message || (row.file?.length ? 'Attachment' : ''), createdAt: row.created_at,
+      })),
+    },
+  });
 });

@@ -42,3 +42,15 @@ export const upload = multer({
     cb(new AppError(400, 'Unsupported attachment format. Choose a PDF, JPG, PNG, Word, PowerPoint, video or audio file.'))
   },
 })
+
+// Photo of a paper answer sheet for POST /grading/scan (≤10 MB, JPEG/PNG/HEIC).
+export const scanUpload = multer({
+  storage,
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    const ext = /^\.(jpe?g|png|heic|heif)$/i.test(path.extname(file.originalname));
+    const mime = ['image/jpeg', 'image/jpg', 'image/png', 'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence', 'application/octet-stream'].includes(file.mimetype);
+    if (ext && mime) return cb(null, true);
+    cb(new AppError(400, 'Choose a JPG, PNG or HEIC photo of the answer sheet (up to 10 MB)'));
+  },
+});
