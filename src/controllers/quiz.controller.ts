@@ -70,7 +70,7 @@ const getAuthorizedStudentId = (req: Request) => {
   ) {
     throw new AppError(
       403,
-      "Students can only access quizzes assigned to their own account",
+      "Students can only access assessments assigned to their own account",
     );
   }
 
@@ -109,7 +109,7 @@ export const createQuiz = catchAsync(async (req: Request, res: Response) => {
   const notifications = students.map((stu) =>
     createNotification({
       to: new mongoose.Types.ObjectId(stu.studentId),
-      message: `New quiz added: ${title}`,
+      message: `New assessment added: ${title}`,
       type: "quiz",
       id: newQuiz._id,
       classId: newQuiz.classId,
@@ -127,7 +127,7 @@ export const createQuiz = catchAsync(async (req: Request, res: Response) => {
   if (adminUsers) {
     await createNotification({
       to: new mongoose.Types.ObjectId(adminUsers._id as any),
-      message: `New quiz created: ${title}`,
+      message: `New assessment created: ${title}`,
       type: "quiz",
       id: newQuiz._id,
     });
@@ -135,7 +135,7 @@ export const createQuiz = catchAsync(async (req: Request, res: Response) => {
 
   res.status(201).json({
     success: true,
-    message: "Quiz created successfully",
+    message: "Assessment created successfully",
     data: newQuiz,
   });
 });
@@ -157,11 +157,11 @@ export const updateQuiz = catchAsync(async (req: Request, res: Response) => {
     new: true,
   });
 
-  if (!updatedQuiz) throw new AppError(404, "Quiz not found");
+  if (!updatedQuiz) throw new AppError(404, "Assessment not found");
 
   res.status(200).json({
     success: true,
-    message: "Quiz updated successfully",
+    message: "Assessment updated successfully",
     data: updatedQuiz,
   });
 });
@@ -197,11 +197,11 @@ export const deleteQuiz = catchAsync(async (req: Request, res: Response) => {
   const { quizId } = req.params;
   const deletedQuiz = await Quiz.findByIdAndDelete(quizId);
 
-  if (!deletedQuiz) throw new AppError(404, "Quiz not found");
+  if (!deletedQuiz) throw new AppError(404, "Assessment not found");
 
   res.status(200).json({
     success: true,
-    message: "Quiz deleted successfully",
+    message: "Assessment deleted successfully",
   });
 });
 
@@ -237,7 +237,7 @@ export const getQuizzesForStudent = catchAsync(
     if (!student.schoolId || student.gradeLevel === undefined) {
       return res.status(200).json({
         success: true,
-        message: "Student quizzes fetched successfully",
+        message: "Student assessments fetched successfully",
         data: {
           student,
           filters: {
@@ -259,7 +259,7 @@ export const getQuizzesForStudent = catchAsync(
     if (!schoolTeacherIds.length) {
       return res.status(200).json({
         success: true,
-        message: "Student quizzes fetched successfully",
+        message: "Student assessments fetched successfully",
         data: {
           student,
           filters: {
@@ -297,7 +297,7 @@ export const getQuizzesForStudent = catchAsync(
     if (!allowedClasses.length) {
       return res.status(200).json({
         success: true,
-        message: "Student quizzes fetched successfully",
+        message: "Student assessments fetched successfully",
         data: {
           student,
           filters: {
@@ -377,7 +377,7 @@ export const getQuizzesForStudent = catchAsync(
 
     return res.status(200).json({
       success: true,
-      message: "Student quizzes fetched successfully",
+      message: "Student assessments fetched successfully",
       data: {
         student,
         filters: {

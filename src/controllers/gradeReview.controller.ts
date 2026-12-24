@@ -66,7 +66,7 @@ export const scanGrade = catchAsync(async (req, res) => {
   const file = req.file;
   try {
     if (!file) throw new AppError(400, 'Attach a photo of the answer sheet');
-    const quizId = objectId(req.body?.quizId, 'quiz ID');
+    const quizId = objectId(req.body?.quizId, 'assessment ID');
     const studentId = objectId(req.body?.studentId, 'student ID');
     const replace = req.body.replace === true || req.body.replace === 'true';
     const quiz = await Quiz.findById(quizId);

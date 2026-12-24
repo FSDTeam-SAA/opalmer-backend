@@ -42,7 +42,7 @@ test('invitation is emailed to the selected parent with student ID, single-use c
     assert.equal(calls.record.parentEmail, calls.mail.to);
     assert.match(calls.mail.html, /student-1/);
     assert.match(calls.mail.html, /Child &lt;example&gt;/);
-    assert.match(calls.mail.html, /Link student/);
+    assert.match(calls.mail.html, /<strong>Link Student<\/strong>/);
     assert.match(calls.mail.html, /72 hours/);
     const { code, expiresAt } = calls.response.data;
     assert.match(code, /^[A-F0-9]{12}$/);
@@ -78,3 +78,26 @@ for (const [name, changes] of [['missing email', { email: '' }], ['inactive acco
     });
   });
 }
+
+test('invitation email uses the two client-approved steps and shows Student ID and code on their own lines', () => {
+  const { guardianInvitationEmail, GUARDIAN_INVITATION_STEPS } = require('../src/utils/guardianInvitationTemplate');
+  const { html, text } = guardianInvitationEmail({ studentName: 'Maya', studentId: '6812047', code: 'ABC123DEF456', expiresAt: new Date('2026-12-27T10:00:00Z') });
+  assert.deepEqual([...GUARDIAN_INVITATION_STEPS], [
+    'Sign in to the AchieverPlus Parent Section using your provided credentials.',
+    'Enter or paste the Student ID and Invitation Code, then select Link Student.',
+  ]);
+  const lines = text.split('\n');
+  assert.ok(lines.includes('1. Sign in to the AchieverPlus Parent Section using your provided credentials.'));
+  assert.ok(lines.includes('2. Enter or paste the Student ID and Invitation Code, then select Link Student.'));
+  assert.ok(!lines.some(line => /^3\./.test(line)), 'only two steps');
+  assert.equal(lines[lines.indexOf('Student ID:') + 1], '6812047');
+  assert.equal(lines[lines.indexOf('Invitation Code:') + 1], 'ABC123DEF456');
+  assert.doesNotMatch(text + html, /parent app|this email address|My Students|tap \+/);
+  assert.match(html, /Sign in to the <strong>AchieverPlus Parent Section<\/strong> using your provided credentials\./);
+  assert.match(html, /Enter or paste the <strong>Student ID<\/strong> and <strong>Invitation Code<\/strong>, then select <strong>Link Student<\/strong>\./);
+  // Each value sits alone in its own monospace box so it is easy to copy.
+  assert.match(html, /monospace[^>]*>6812047<\/div>/);
+  assert.match(html, /monospace[^>]*>ABC123DEF456<\/div>/);
+  assert.equal((html.match(/>\s*2\s*<\/div>/g) || []).length, 1);
+  assert.doesNotMatch(html, />\s*3\s*<\/div>/);
+});

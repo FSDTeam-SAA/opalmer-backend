@@ -75,7 +75,7 @@ export const getQuizQAByQuizId = catchAsync(
       return sendResponse(res, {
         statusCode: httpStatus.OK,
         success: true,
-        message: 'No questions found for this quiz',
+        message: 'No questions found for this assessment',
         data: null,
       })
     }
@@ -83,7 +83,7 @@ export const getQuizQAByQuizId = catchAsync(
     return sendResponse(res, {
       statusCode: httpStatus.OK,
       success: true,
-      message: 'Quiz questions fetched successfully',
+      message: 'Assessment questions fetched successfully',
       data: ["student", "parent"].includes(req.user?.type) ? { _id: qa._id, quizId: qa.quizId, questions: qa.questions.map(q => ({ question: q.question, options: q.options, difficulty: q.difficulty, type: q.type, imageUrl: q.imageUrl })) } : qa,
     })
   }

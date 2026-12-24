@@ -20,67 +20,94 @@ export const childProgress = (results: { percentage?: unknown }[]) => {
   return { progress, tagText: progress >= 0.9 ? 'Excellent' : progress >= 0.75 ? 'Good' : progress >= 0.5 ? 'Fair' : 'Needs Work' };
 };
 
+/** Invitation codes are emailed as 12 upper-case hex characters. Parents may
+ * paste them with spaces, line breaks, dashes or in lower case. */
+export const normalizeInvitationCode = (value: unknown) =>
+  String(value ?? '').replace(/[\s-]+/g, '').toUpperCase();
+
+export const hashInvitationCode = (value: unknown) =>
+  crypto.createHash('sha256').update(normalizeInvitationCode(value)).digest('hex');
+
+/** Student IDs never contain whitespace; strip what copy/paste adds. */
+export const normalizeStudentId = (value: unknown) =>
+  typeof value === 'string' ? value.replace(/\s+/g, '') : '';
+
+export const LINK_MESSAGES = {
+  missingStudentId: 'Enter the Student ID from your invitation email.',
+  missingCode: 'Enter the invitation code from your invitation email.',
+  wrongCode: 'That invitation code is not correct. Check the code in your invitation email and try again.',
+  otherEmail: 'This invitation was sent to a different email address. Sign in with the email address that received the invitation, or ask the school to send a new one.',
+  wrongStudent: 'The Student ID does not match this invitation. Check the Student ID in your invitation email and try again.',
+  used: 'This invitation code has already been used. Ask the school to send you a new invitation.',
+  expired: 'This invitation has expired. Ask the school to send you a new invitation.',
+  alreadyLinked: 'This student is already linked to your account.',
+  unavailable: 'This student cannot be linked right now. Please contact the school.',
+} as const;
+
 /*****************
  * CREATE RELATION
  *****************/
+// A parent links a student with the Student ID and the single-use code the
+// school emailed them. Specific errors are only returned once the parent has
+// proved they hold a real invitation code (48 random bits), so a wrong code
+// never reveals whether a Student ID exists.
 export const createParentsChild = catchAsync(
   async (req: Request, res: Response) => {
     const authUser = req.user as any
     const parentId = authUser?._id?.toString()
-    let { childId } = req.body
-    const denied = () => new AppError(403, 'Unable to link student. Check your student ID and school invitation.');
-    if (typeof childId !== 'string' || typeof req.body.invitationCode !== 'string' ||
-        !req.body.invitationCode.trim() || !authUser?.email) throw denied();
+    const studentId = normalizeStudentId(req.body?.childId)
+    const code = normalizeInvitationCode(typeof req.body?.invitationCode === 'string' ? req.body.invitationCode : '')
+    if (!studentId) throw new AppError(400, LINK_MESSAGES.missingStudentId)
+    if (!code) throw new AppError(400, LINK_MESSAGES.missingCode)
 
-    if (!parentId || !childId) {
-      throw new AppError(400, 'childId is required.')
-    }
-
-    // If childId is not a valid MongoDB ObjectId, attempt to find user by custom 'Id' string
-    if (!mongoose.Types.ObjectId.isValid(childId)) {
-      const student = await User.findOne({ Id: childId })
-      if (!student) {
-        throw denied()
-      }
-      childId = student._id
-    }
-
-    const parent = await User.findById(parentId).select('_id type isActive state schoolId')
+    const parent = parentId ? await User.findById(parentId).select('_id type isActive state schoolId email') : null
     if (!parent || parent.type !== 'parent' || !activeAccount(parent)) {
       throw new AppError(
         httpStatus.FORBIDDEN,
         'Only active parent accounts can create parent-child relations'
       )
     }
+    const parentEmail = String((parent as any).email ?? authUser?.email ?? '').trim().toLowerCase()
+
+    const student = mongoose.Types.ObjectId.isValid(studentId)
+      ? { _id: studentId }
+      : await User.findOne({ Id: studentId, type: 'student' })
+    const childId = student?._id?.toString()
+
+    if (childId && await ParentsChild.findOne({ parentId, childId })) {
+      throw new AppError(409, LINK_MESSAGES.alreadyLinked)
+    }
+
+    const invitation: any = await GuardianInvitation.findOne({ codeHash: hashInvitationCode(code) })
+    if (!invitation) throw new AppError(400, LINK_MESSAGES.wrongCode)
+    if (!parentEmail || String(invitation.parentEmail ?? '').trim().toLowerCase() !== parentEmail) {
+      throw new AppError(403, LINK_MESSAGES.otherEmail)
+    }
+    if (!childId || String(invitation.childId) !== childId) throw new AppError(400, LINK_MESSAGES.wrongStudent)
+    if (invitation.usedAt) throw new AppError(409, LINK_MESSAGES.used)
+    if (!(new Date(invitation.expiresAt).getTime() > Date.now())) throw new AppError(410, LINK_MESSAGES.expired)
 
     const childUser = await User.findById(childId).select('_id type isActive state schoolId')
-    if (!childUser || childUser.type !== 'student' || !activeAccount(childUser)) {
-      throw denied()
-    }
-
     if (
-      parent.schoolId &&
-      childUser.schoolId &&
-      parent.schoolId.toString() !== childUser.schoolId.toString()
+      !childUser || childUser.type !== 'student' || !activeAccount(childUser) ||
+      (parent.schoolId && childUser.schoolId && parent.schoolId.toString() !== childUser.schoolId.toString())
     ) {
-      throw denied()
+      throw new AppError(403, LINK_MESSAGES.unavailable)
     }
 
-    // Prevent duplicate relation
-    const existing = await ParentsChild.findOne({ parentId, childId })
-    if (existing) {
-      throw new AppError(409, 'Relation already exists.')
-    }
-
-    const codeHash = crypto.createHash('sha256').update(String(req.body.invitationCode ?? '').trim().toUpperCase()).digest('hex');
-    const invitation = await GuardianInvitation.findOneAndUpdate({ childId, codeHash, parentEmail: String(authUser.email ?? '').trim().toLowerCase(), expiresAt: { $gt: new Date() }, usedAt: { $exists: false } }, { $set: { usedAt: new Date(), usedBy: parentId } }, { new: true });
-    if (!invitation) throw denied();
+    // Claim the invitation atomically so two devices cannot both use it.
+    const claimed = await GuardianInvitation.findOneAndUpdate(
+      { _id: invitation._id, usedAt: { $exists: false }, expiresAt: { $gt: new Date() } },
+      { $set: { usedAt: new Date(), usedBy: parentId } },
+      { new: true }
+    )
+    if (!claimed) throw new AppError(409, LINK_MESSAGES.used)
     const relation = await ParentsChild.findOneAndUpdate({ parentId, childId }, { $setOnInsert: { parentId, childId } }, { new: true, upsert: true })
 
     sendResponse(res, {
       statusCode: 201,
       success: true,
-      message: 'Parent-Child relation created successfully',
+      message: 'Student linked successfully',
       data: relation,
     })
   }

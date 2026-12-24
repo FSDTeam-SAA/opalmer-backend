@@ -26,6 +26,19 @@ const step = (n: number, text: string) => `
                   <td valign="top" style="padding:3px 0 14px;font-size:15px;line-height:22px;color:#3f3a45">${text}</td>
                 </tr>`;
 
+/** The two steps a parent follows (client wording). Shared by HTML and text. */
+export const GUARDIAN_INVITATION_STEPS = [
+  'Sign in to the AchieverPlus Parent Section using your provided credentials.',
+  'Enter or paste the Student ID and Invitation Code, then select Link Student.',
+] as const;
+const STEPS = GUARDIAN_INVITATION_STEPS;
+
+// A label above a large monospace value on its own line, easy to select and
+// copy on phones (no other text shares the box).
+const copyBox = (label: string, value: string) => `
+                    <div style="font-size:12px;color:#8a7f93;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">${label}</div>
+                    <div style="background:#ffffff;border:2px dashed ${BRAND};border-radius:10px;padding:12px 16px;font-family:'Courier New',Consolas,monospace;font-size:24px;font-weight:700;letter-spacing:3px;color:${BRAND};text-align:center;word-break:break-all">${value}</div>`;
+
 /**
  * Guardian invitation email. Table-based layout with inline styles so it
  * renders consistently in Gmail, Outlook and mobile mail apps. Returns a
@@ -71,17 +84,22 @@ export function guardianInvitationEmail({ studentName, studentId, code, expiresA
             <td style="padding:20px 32px">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf5fc;border:1px solid #ecd9f3;border-radius:12px">
                 <tr>
-                  <td style="padding:18px 20px;border-bottom:1px solid #ecd9f3">
+                  <td style="padding:18px 20px 4px">
                     <div style="font-size:12px;color:#8a7f93;text-transform:uppercase;letter-spacing:1px">Student</div>
                     <div style="font-size:16px;color:#2b2233;font-weight:600;margin-top:4px">${name}</div>
-                    <div style="font-size:14px;color:#5b5363;margin-top:2px">Student ID: <strong style="color:${BRAND}">${id}</strong></div>
                   </td>
                 </tr>
                 <tr>
-                  <td align="center" style="padding:22px 20px">
-                    <div style="font-size:12px;color:#8a7f93;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Your invitation code</div>
-                    <div style="display:inline-block;background:#ffffff;border:2px dashed ${BRAND};border-radius:10px;padding:12px 22px;font-family:'Courier New',Consolas,monospace;font-size:26px;font-weight:700;letter-spacing:4px;color:${BRAND}">${safeCode}</div>
-                    <div style="font-size:13px;color:#8a7f93;margin-top:12px">Single use &middot; Valid for 72 hours<br>Expires ${expiry}</div>
+                  <td style="padding:14px 20px 4px">${copyBox('Student ID', id)}
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 20px 4px">${copyBox('Invitation Code', safeCode)}
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding:10px 20px 18px">
+                    <div style="font-size:13px;color:#8a7f93">Single use &middot; Valid for 72 hours<br>Expires ${expiry}</div>
                   </td>
                 </tr>
               </table>
@@ -91,7 +109,7 @@ export function guardianInvitationEmail({ studentName, studentId, code, expiresA
           <tr>
             <td style="padding:8px 32px">
               <h2 style="margin:0 0 16px;font-size:16px;color:#2b2233;font-weight:700">How to link your child</h2>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${step(1, 'Sign in to the <strong>AchieverPlus parent app</strong> using this email address.')}${step(2, 'Open <strong>My Students</strong> and tap <strong>+</strong>.')}${step(3, 'Enter the <strong>Student ID</strong> and <strong>invitation code</strong>, then tap <strong>Link student</strong>.')}
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${step(1, STEPS[0].replace('AchieverPlus Parent Section', '<strong>AchieverPlus Parent Section</strong>'))}${step(2, STEPS[1].replace(/(Student ID|Invitation Code|Link Student)/g, '<strong>$1</strong>'))}
               </table>
             </td>
           </tr>
@@ -126,14 +144,16 @@ export function guardianInvitationEmail({ studentName, studentId, code, expiresA
     '',
     `Your school has invited you to link ${studentName} to your parent account.`,
     '',
-    `Student ID: ${studentId}`,
-    `Invitation code: ${code}`,
+    'Student ID:',
+    studentId,
+    '',
+    'Invitation Code:',
+    code,
+    '',
     `Single use, valid for 72 hours. Expires ${formatExpiry(expiresAt)}.`,
     '',
     'How to link your child:',
-    '1. Sign in to the AchieverPlus parent app using this email address.',
-    '2. Open My Students and tap +.',
-    '3. Enter the Student ID and invitation code, then tap Link student.',
+    ...STEPS.map((line, index) => `${index + 1}. ${line}`),
     '',
     "If you don't recognize this student, contact the school and do not use this code.",
   ].join('\n');

@@ -143,24 +143,56 @@ test('unlinked child and linked child in an unrelated class are denied before li
 });
 
 test('linking requires a matching, unused, unexpired invitation for the signed-in parent email', async () => {
+  const { LINK_MESSAGES } = require('../src/controllers/parentsChild.controller');
   const code = 'ABC123DEF456';
   const hash = crypto.createHash('sha256').update(code).digest('hex');
-  for (const scenario of ['valid', 'missing', 'wrong', 'expired', 'used', 'other-email', 'unknown-student', 'inactive-student', 'other-school']) {
+  const cases = {
+    valid: [201],
+    'pasted lower case with spaces': [201],
+    'missing code': [400, LINK_MESSAGES.missingCode],
+    'missing student': [400, LINK_MESSAGES.missingStudentId],
+    'wrong code': [400, LINK_MESSAGES.wrongCode],
+    'wrong code and unknown student': [400, LINK_MESSAGES.wrongCode],
+    'wrong student': [400, LINK_MESSAGES.wrongStudent],
+    'unknown student': [400, LINK_MESSAGES.wrongStudent],
+    expired: [410, LINK_MESSAGES.expired],
+    used: [409, LINK_MESSAGES.used],
+    'claimed by another device': [409, LINK_MESSAGES.used],
+    'other email': [403, LINK_MESSAGES.otherEmail],
+    'already linked': [409, LINK_MESSAGES.alreadyLinked],
+    'inactive student': [403, LINK_MESSAGES.unavailable],
+    'other school': [403, LINK_MESSAGES.unavailable],
+  };
+  for (const [scenario, [status, message]] of Object.entries(cases)) {
     let created = false;
+    let claimFilter;
+    const studentInput = scenario === 'missing student' ? '  ' : scenario === 'wrong student' ? jordan.Id : scenario.includes('unknown student') ? '0000000' : ` ${maya.Id}\n`;
+    const codeInput = scenario === 'missing code' ? ' ' : scenario.startsWith('wrong code') ? 'FFFFFFFFFFFF' : scenario === 'pasted lower case with spaces' ? ' abc123 def456\n' : code;
+    const invitation = {
+      _id: 'inv-1', childId: maya._id, parentEmail: scenario === 'other email' ? 'someone@example.com' : parent.email,
+      expiresAt: new Date(Date.now() + (scenario === 'expired' ? -1000 : 10000)), usedAt: scenario === 'used' ? new Date() : undefined,
+    };
     await patched([
-      [User, 'findOne', async () => scenario === 'unknown-student' ? null : maya],
-      [User, 'findById', id => ({ select: async () => id === parent._id ? parent : { ...maya, isActive: scenario !== 'inactive-student', schoolId: scenario === 'other-school' ? jordan._id : parent.schoolId } })],
-      [ParentsChild, 'findOne', async () => null],
-      [GuardianInvitation, 'findOneAndUpdate', async filter => {
-        const invitation = { childId: maya._id, codeHash: hash, parentEmail: scenario === 'other-email' ? 'someone@example.com' : parent.email, expiresAt: new Date(Date.now() + (scenario === 'expired' ? -1000 : 10000)), usedAt: scenario === 'used' ? new Date() : undefined };
-        return String(filter.childId) === invitation.childId && filter.codeHash === invitation.codeHash && filter.parentEmail === invitation.parentEmail && invitation.expiresAt > filter.expiresAt.$gt && filter.usedAt.$exists === false && !invitation.usedAt ? invitation : null;
-      }],
+      [User, 'findOne', async filter => filter.Id === maya.Id ? maya : filter.Id === jordan.Id ? jordan : null],
+      [User, 'findById', id => ({ select: async () => id === parent._id ? parent : { ...maya, isActive: scenario !== 'inactive student', schoolId: scenario === 'other school' ? jordan._id : parent.schoolId } })],
+      [ParentsChild, 'findOne', async () => scenario === 'already linked' ? { _id: 'relation' } : null],
+      [GuardianInvitation, 'findOne', async filter => filter.codeHash === hash ? invitation : null],
+      [GuardianInvitation, 'findOneAndUpdate', async filter => { claimFilter = filter; return scenario === 'claimed by another device' ? null : { ...invitation, usedAt: new Date() }; }],
       [ParentsChild, 'findOneAndUpdate', async () => { created = true; return { parentId: parent._id, childId: maya._id }; }],
     ], async () => {
-      const result = await invoke(createParentsChild, { method: 'POST', body: { childId: maya.Id, invitationCode: scenario === 'missing' ? undefined : scenario === 'wrong' ? 'wrong' : code } });
-      assert.equal(created, scenario === 'valid', scenario);
-      if (scenario === 'valid') assert.equal(result.status, 201);
-      else { assert.equal(result.error?.statusCode, 403, scenario); assert.equal(result.error.message, 'Unable to link student. Check your student ID and school invitation.'); assert.equal(result.body, undefined); }
+      const result = await invoke(createParentsChild, { method: 'POST', body: { childId: studentInput, invitationCode: codeInput } });
+      assert.equal(created, status === 201, scenario);
+      if (status === 201) {
+        assert.equal(result.status, 201, scenario);
+        assert.equal(result.body.data.childId, maya._id);
+        assert.deepEqual(Object.keys(claimFilter).sort(), ['_id', 'expiresAt', 'usedAt']);
+      } else {
+        assert.equal(result.error?.statusCode, status, scenario);
+        assert.equal(result.error.message, message, scenario);
+        assert.equal(result.body, undefined);
+        // Messages never echo another student's name or ID.
+        assert.doesNotMatch(result.error.message, /Maya|Jordan|6812047|6729463/);
+      }
     });
   }
 });
