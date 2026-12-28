@@ -230,6 +230,22 @@ export const canCreateDirectRoom = async (
   await assertCanMessageUser(creatorId, peerId)
 }
 
+// Students may only START a conversation (or call) with a teacher of one of
+// the classes they are enrolled in. Rooms others open with a student (Admin,
+// administrator, teacher, parent) keep working through room membership.
+export const assertStudentCanStartRoom = async (
+  studentId: string,
+  peer: { _id: unknown; type?: string; role?: string } | null | undefined,
+) => {
+  const peerIsTeacher = peer?.type === 'teacher' && (peer.role ?? 'user') === 'user'
+  if (!peer || !peerIsTeacher || !(await isTeacherOfStudent(String(peer._id), studentId))) {
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      'Students can only message their own teachers',
+    )
+  }
+}
+
 export const canAccessRoom = async (userId: string, roomId: string) => {
   if (!mongoose.Types.ObjectId.isValid(roomId)) {
     throw new AppError(httpStatus.BAD_REQUEST, 'Invalid room ID')

@@ -1,4 +1,5 @@
 import { Document, Model, Types } from 'mongoose'
+import { SupportedLanguage } from '../constants/languages'
 
 export interface IUser extends Document {
   username: string
@@ -33,7 +34,7 @@ export interface IUser extends Document {
   hashedOtp?: string
   otpExpires?: Date
   passwordResetExpires?: Date
-  language?: "en" | "es"
+  language?: SupportedLanguage
   subjects?: string[]
   locationState?: string
   accommodations?: string

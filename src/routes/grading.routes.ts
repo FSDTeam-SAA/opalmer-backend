@@ -7,6 +7,8 @@ import gradingController, {
 import { authorizeTypes, authorizeTeacherOrAdmin, protect } from "../middlewares/auth.middleware";
 import { scanUpload, upload } from "../middlewares/multer.middleware";
 import { getClassGradebook } from "../controllers/gradebook.controller";
+import { attachmentUpload } from "../middlewares/attachmentUpload.middleware";
+import { MAX_ATTACHMENTS } from "../services/resourceContent.service";
 
 const router = Router();
 router.get("/results/:resultId", protect, authorizeTypes("teacher"), gradeDetail);
@@ -76,6 +78,22 @@ router.get(
   protect,
   authorizeTypes("teacher", "student"),
   resourceAccess("grading"), gradingController.getQuestions,
+);
+
+// Assessment attachments: PDF, photos/screenshots (JPG/PNG/HEIC) and Word (DOC/DOCX).
+router.post(
+  "/sessions/:sessionId/attachments",
+  protect,
+  authorizeTypes("teacher"),
+  attachmentUpload.array("attachments", MAX_ATTACHMENTS),
+  resourceAccess("grading"), gradingController.addSessionAttachments,
+);
+
+router.delete(
+  "/sessions/:sessionId/attachments",
+  protect,
+  authorizeTypes("teacher"),
+  resourceAccess("grading"), gradingController.removeSessionAttachments,
 );
 
 router.patch(

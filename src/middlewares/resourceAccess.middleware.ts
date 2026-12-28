@@ -18,7 +18,7 @@ export const resourceAccess = (module: string): RequestHandler => async (req, re
     req.body ??= {};
     const path = String(req.route.path);
     const write = !['GET', 'HEAD'].includes(req.method);
-    if (module === 'users' && ['/login', '/register', '/forgot-password', '/reset-password', '/verify-otp', '/refresh-token'].includes(path)) return;
+    if (module === 'users' && ['/login', '/forgot-password', '/reset-password', '/verify-otp', '/refresh-token'].includes(path)) return;
     if (['aboutAndTerm', 'featuresAndQuestions'].includes(module) && !write) return;
     if (module === 'school' && !write && ['/', '/:id'].includes(path)) return;
     await new Promise<void>((resolve, reject) => protect(req, res, error => error ? reject(error) : resolve()));
@@ -66,13 +66,18 @@ export const resourceAccess = (module: string): RequestHandler => async (req, re
       return;
     }
     if (module === 'learning-tips') {
-      if (write && !isAdministrator(actor)) deny();
+      // Teachers add tips for their own school; administrators/admins manage
+      // all tips in scope; parents and students only read.
+      if (write && !isAdministrator(actor) && actor.type !== 'teacher') deny('Only teachers and school administrators can add learning tips');
+      const record: any = req.params.id ? await LearningTip.findById(req.params.id) : null;
+      if (write && !req.params.id && actor.role !== 'admin' && !req.body.schoolId) req.body.schoolId = actor.schoolId;
       if (actor.role !== 'admin' && !path.includes('by-parent')) {
-        const record: any = req.params.id ? await LearningTip.findById(req.params.id) : null;
         const schoolId = record?.schoolId ?? req.body.schoolId ?? req.query.schoolId;
         if (!schoolId) deny('School ID required');
         assertSchool(actor, schoolId);
+        if (write && req.body.schoolId) assertSchool(actor, req.body.schoolId);
       }
+      if (write && record && !isAdministrator(actor) && !sameId(record.administratorId, actor)) deny('You can only change learning tips you added');
       return;
     }
     if (module === 'notifications') {

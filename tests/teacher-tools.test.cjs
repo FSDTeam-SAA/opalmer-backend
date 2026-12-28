@@ -61,7 +61,7 @@ test('failed lesson attachment upload never creates a lesson or returns success'
     patch(Class, 'findById', async () => classRow, restores);
     patch(cloud, 'uploadToCloudinary', async () => null, restores);
     patch(Lesson, 'create', async () => { creates++; }, restores);
-    const result = await invoke(createLesson, { body: { classId: ids.class, title: 'Lesson' }, file: { path: '/fixture.pdf' } });
+    const result = await invoke(createLesson, { body: { classId: ids.class, title: 'Lesson', summary: 'Summary' }, file: { path: '/fixture.pdf' } });
     assert.equal(result.error.statusCode, 502);
     assert.equal(creates, 0);
     assert.equal(result.body, undefined);

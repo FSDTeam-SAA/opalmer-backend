@@ -11,14 +11,14 @@ export const mediaFields: Record<string, string[]> = {
   Lesson: ["document"],
   AcademicDocument: ["document"],
   Homework: ["file"],
-  TeacherResource: ["file"],
+  TeacherResource: ["file", "files"],
   Submission: ["files"],
   Message: ["file"],
   GroupWork: ["file"],
-  Quiz: ["image"],
+  Quiz: ["image", "attachments"],
   QuizResult: ["scanImage"],
   QuizQA: ["questions.imageUrl"],
-  LearningTip: ["img", "imageUrl", "sections.imageUrls"],
+  LearningTip: ["img", "imageUrl", "sections.imageUrls", "files"],
 };
 export type CloudAsset = {
   publicId: string;
@@ -86,7 +86,9 @@ const valuesAt = (record: any, parts: string[]): any[] => {
   return record == null ? [] : valuesAt(record[parts[0]], parts.slice(1));
 };
 export const recordAssets = (record: any, fields: string[]): CloudAsset[] => {
-  if (!record || record.isDeleted === true) return [];
+  // Soft-deleted records (e.g. deleted chat messages) still own their files:
+  // admins can review them, so only a real delete or replacement frees them.
+  if (!record) return [];
   const found = fields
     .flatMap((field) => valuesAt(record, field.split(".")))
     .flatMap((value) => (Array.isArray(value) ? value : [value]))
@@ -123,12 +125,7 @@ export const assetIsReferenced = async (
       }
       return [{ [field]: regex }];
     });
-    if (
-      await model.exists({
-        $or: alternatives,
-        ...(name === "Message" ? { isDeleted: { $ne: true } } : {}),
-      })
-    )
+    if (await model.exists({ $or: alternatives }))
       return true;
   }
   return false;

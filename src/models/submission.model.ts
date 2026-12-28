@@ -10,6 +10,9 @@ const schema = new Schema({
   // 'teacher' = graded straight from the gradebook (paper or in-class work, no online hand-in).
   source: { type: String, enum: ['student', 'teacher'], default: 'student' },
   submittedAt: Date, reviewedAt: Date, releasedAt: Date,
+  // Handed in after the due date. Late work (for example from an absent
+  // student) is always accepted; this only flags it for the teacher.
+  late: { type: Boolean, default: false },
   score: { type: Number, min: 0 }, feedback: String,
   history: { type: [Schema.Types.Mixed], default: [] },
 }, { timestamps: true });

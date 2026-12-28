@@ -18,6 +18,8 @@ export interface IMessage extends Document {
   isEdited: boolean
   isDeleted: boolean
   deletedAt?: Date
+  editHistory?: { message: string; editedAt: Date }[]
+  translations?: Map<string, string>
   created_at?: Date
   updated_at?: Date
 }

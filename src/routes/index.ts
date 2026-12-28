@@ -28,6 +28,8 @@ import quizzesQARouter from './quizQA.routes'
 import roomsRouter from './room.route'
 import schoolRouter from './school.router'
 import callLogRoutes from './callLog.route'
+import allGradesRouter from './allGrades.routes'
+import chatMonitorRouter from './chatMonitor.routes'
 
 const router = Router()
 
@@ -132,6 +134,14 @@ const moduleRoutes = [
   {
     path: '/call-logs',
     route: callLogRoutes
+  },
+  {
+    path: '/all-grades',
+    route: allGradesRouter
+  },
+  {
+    path: '/chat-monitor',
+    route: chatMonitorRouter
   }
 ]
 

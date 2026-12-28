@@ -10,7 +10,13 @@ import { QuizResult } from "../models/quizResult.model";
 import { StuAssignToClass } from "../models/stuAssignToClass.model";
 import { User } from "../models/user.model";
 import catchAsync from "../utils/catchAsync";
-import { uploadToCloudinary } from "../utils/cloudinary";
+import { deliverFiles, uploadToCloudinary } from "../utils/cloudinary";
+import {
+  mergeAttachments,
+  parseIdList,
+  uploadAttachments,
+  uploadedFiles,
+} from "../services/resourceContent.service";
 import sendResponse from "../utils/sendResponse";
 import { averageOf, collectGrades, gradeBand } from "../services/gradeAverage.service";
 
@@ -130,6 +136,8 @@ const withSessionMeta = async (session: any, studentId?: string) => {
 
   return {
     ...obj,
+    // Raw files (PDF/Word) also get a short-lived signed downloadUrl.
+    attachments: deliverFiles(obj.attachments ?? []),
     questionCount,
     resultStatus: result?.progress?.status ?? "not_started",
     result: result
@@ -478,6 +486,57 @@ const uploadQuestionImage = catchAsync(async (req, res) => {
   });
 });
 
+// POST /grading/sessions/:sessionId/attachments (multipart `attachments`, max 10 in total).
+const addSessionAttachments = catchAsync(async (req, res) => {
+  const teacherId = requireCurrentUserId(req);
+  const session = await ensureTeacherOwnsSession(teacherId, req.params.sessionId);
+  const files = uploadedFiles(req, "attachments");
+  if (!files.length) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Choose a PDF, photo or Word document to attach");
+  }
+  // Check the limit before uploading anything.
+  mergeAttachments(session.attachments, [], files.map(() => ({ url: "", public_id: "", filename: "", mimeType: "" })));
+  const added = await uploadAttachments(files);
+  const updated = await Quiz.findByIdAndUpdate(
+    session._id,
+    { attachments: mergeAttachments(session.attachments, [], added) },
+    { new: true },
+  );
+
+  return sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Attachments added",
+    data: await withSessionMeta(updated),
+  });
+});
+
+// DELETE /grading/sessions/:sessionId/attachments  body/query: { publicId | url } or { remove: [...] }
+const removeSessionAttachments = catchAsync(async (req, res) => {
+  const teacherId = requireCurrentUserId(req);
+  const session = await ensureTeacherOwnsSession(teacherId, req.params.sessionId);
+  const remove = [
+    ...parseIdList(req.body?.remove ?? req.query.remove),
+    ...parseIdList(req.body?.publicId ?? req.query.publicId),
+    ...parseIdList(req.body?.url ?? req.query.url),
+  ];
+  if (!remove.length) {
+    throw new AppError(httpStatus.BAD_REQUEST, "Choose an attachment to remove");
+  }
+  const updated = await Quiz.findByIdAndUpdate(
+    session._id,
+    { attachments: mergeAttachments(session.attachments, remove, []) },
+    { new: true },
+  );
+
+  return sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "Attachment removed",
+    data: await withSessionMeta(updated),
+  });
+});
+
 const publishSession = catchAsync(async (req, res) => {
   const teacherId = requireCurrentUserId(req);
   const session = await ensureTeacherOwnsSession(
@@ -777,6 +836,8 @@ const gradingController = {
   getTeacherSession,
   updateSession,
   uploadQuestionImage,
+  addSessionAttachments,
+  removeSessionAttachments,
   publishSession,
   upsertQuestions,
   getQuestions,

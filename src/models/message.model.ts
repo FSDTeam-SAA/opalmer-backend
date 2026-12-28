@@ -24,6 +24,19 @@ const messageSchema: Schema<IMessage> = new Schema(
     isEdited: { type: Boolean, default: false },
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date },
+    // Admin-only audit trail: the text before each edit. Never sent to participants.
+    editHistory: {
+      type: [
+        {
+          message: { type: String, default: '' },
+          editedAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+      select: false,
+    },
+    // Cached machine translations of `message`, keyed by language code.
+    translations: { type: Map, of: String, default: undefined, select: false },
   },
   { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } }
 )

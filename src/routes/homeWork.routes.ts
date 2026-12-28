@@ -3,7 +3,8 @@ import { resourceAccess } from "../middlewares/resourceAccess.middleware";
 import { Router } from "express";
 
 import { protect, authorizeTypes } from "../middlewares/auth.middleware";
-import { archiveHomework, createHomework, deleteHomework, duplicateHomework, getHomeworkByClass, getHomeworkById, getHomeworkByUser, updateHomework } from "../controllers/homeWork.controller";
+import { archiveHomework, createHomework, deleteHomework, duplicateHomework, getHomeworkByClass, getHomeworkById, getHomeworkByUser, homeworkAiDraft, updateHomework } from "../controllers/homeWork.controller";
+import { rateLimit } from "../middlewares/rateLimit.middleware";
 import { upload } from "../middlewares/multer.middleware";
 
 
@@ -16,6 +17,16 @@ router.patch('/:id/submissions/:submissionId/review', protect, authorizeTypes('t
 router.put('/:id/grades/:studentId', protect, authorizeTypes('teacher'), resourceAccess('homework'), gradeStudent);
 router.post('/:id/release', protect, authorizeTypes('teacher'), resourceAccess('homework'), releaseGrades);
 
+
+// AI draft for the homework/assignment form (teacher of the class only).
+// Body: { classId, prompt, kind, lessonId? } -> data: { title, instructions }
+router.post(
+    "/ai-draft",
+    rateLimit(10),
+    protect,
+    authorizeTypes("teacher"),
+    resourceAccess("homework"), homeworkAiDraft
+);
 
 // Create homework (teacher only)
 router.post(

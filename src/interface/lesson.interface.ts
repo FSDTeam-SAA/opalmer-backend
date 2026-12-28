@@ -5,8 +5,11 @@ export interface ILesson extends Document {
   title: string;
   teacherId: Types.ObjectId;
   classId: Types.ObjectId;
-  objective: string;
-  note: string;
+  lessonDate?: Date;
+  standard?: string;
+  objective?: string;
+  summary?: string;
+  note?: string;
   document: { public_id: string; url: string };
   isArchived: boolean;
 }

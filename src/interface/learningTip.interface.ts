@@ -16,6 +16,10 @@ export interface ILearningTip extends Document {
   schoolId: Types.ObjectId
   imageUrl?: string
   sections?: ILearningTipSection[]
+  authorType?: 'administrator' | 'admin' | 'teacher'
+  tipDate?: Date
+  links?: { url: string; title?: string; kind: 'youtube' | 'link' }[]
+  files?: { url: string; public_id: string; filename: string; mimeType: string }[]
   created_at?: Date
   updated_at?: Date
 }

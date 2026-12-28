@@ -2,6 +2,7 @@ import { mediaCleanupPlugin } from '../utils/mediaCleanup.plugin';
 import bcrypt from 'bcrypt'
 import mongoose, { Schema } from 'mongoose'
 import { IUser, UserModel } from '../interface/user.interface'
+import { SUPPORTED_LANGUAGES } from '../constants/languages'
 
 const userSchema: Schema = new Schema<IUser>(
   {
@@ -48,7 +49,7 @@ const userSchema: Schema = new Schema<IUser>(
     hashedOtp: { type: String, select: false, default: '' },
     otpExpires: { type: Date, select: false },
     passwordResetExpires: { type: Date, select: false },
-    language: { type: String, enum: ['en', 'es'], default: 'en' },
+    language: { type: String, enum: [...SUPPORTED_LANGUAGES], default: 'en' },
     subjects: { type: [String], default: [] },
     locationState: { type: String, trim: true, maxlength: 80, default: '' },
     accommodations: { type: String, default: '' },

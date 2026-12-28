@@ -8,6 +8,8 @@ import {
   getMessagesByRoom,
   updateMessage,
 } from '../controllers/message.controllers'
+import { translateMessages } from '../controllers/messageTranslation.controller'
+import { rateLimit } from '../middlewares/rateLimit.middleware'
 
 const router = express.Router()
 
@@ -18,6 +20,7 @@ router.post(
   upload.array('files'),
   resourceAccess("message"), createMessage
 )
+router.post('/translate', rateLimit(120), protect, authorizeTypes('teacher', 'parent', 'student'), resourceAccess("message"), translateMessages)
 router.get(
   '/:roomId',
   protect,

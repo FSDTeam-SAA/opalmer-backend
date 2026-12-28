@@ -9,7 +9,14 @@ import { StuAssignToClass } from "../models/stuAssignToClass.model";
 import { User } from "../models/user.model";
 import { createNotification } from "../sockets/notification.service";
 import catchAsync from "../utils/catchAsync";
-import { uploadToCloudinary } from "../utils/cloudinary";
+import { deliverFiles, uploadToCloudinary } from "../utils/cloudinary";
+import {
+  MAX_ATTACHMENTS,
+  mergeAttachments,
+  parseIdList,
+  uploadAttachments,
+  uploadedFiles,
+} from "../services/resourceContent.service";
 import { parseResultsMode } from "../services/assessment.service";
 
 // Shared aggregation that attaches `questionCount` (size of the matching
@@ -77,16 +84,29 @@ const getAuthorizedStudentId = (req: Request) => {
   return targetStudentId;
 };
 
+// Cover image (`image`) and attachments (`attachments`) arrive as multipart fields.
+const coverFile = (req: Request) => req.file ?? uploadedFiles(req, "image")[0];
+
+// Signed download URLs for raw files (PDF/Word) are added to the response only.
+const withAttachmentUrls = <T>(value: T): T => deliverFiles(value);
+
 // Create a new quiz
 export const createQuiz = catchAsync(async (req: Request, res: Response) => {
   const { teacherId, classId, title, description, time } = req.body;
   const resultsMode = parseResultsMode(req.body.resultsMode);
 
   let imageUrl = "";
-  if (req.file) {
-    const result = await uploadToCloudinary(req.file.path);
+  const cover = coverFile(req);
+  if (cover) {
+    const result = await uploadToCloudinary(cover.path);
     if (result) imageUrl = result.secure_url;
   }
+
+  const attachmentFiles = uploadedFiles(req, "attachments");
+  if (attachmentFiles.length > MAX_ATTACHMENTS) {
+    throw new AppError(400, `Attach at most ${MAX_ATTACHMENTS} files`);
+  }
+  const attachments = await uploadAttachments(attachmentFiles);
 
   const newQuiz = await Quiz.create({
     teacherId,
@@ -95,6 +115,7 @@ export const createQuiz = catchAsync(async (req: Request, res: Response) => {
     description,
     image: imageUrl,
     time,
+    attachments,
     ...(resultsMode ? { resultsMode } : {}),
   });
 
@@ -136,7 +157,7 @@ export const createQuiz = catchAsync(async (req: Request, res: Response) => {
   res.status(201).json({
     success: true,
     message: "Assessment created successfully",
-    data: newQuiz,
+    data: withAttachmentUrls(newQuiz),
   });
 });
 
@@ -147,9 +168,25 @@ export const updateQuiz = catchAsync(async (req: Request, res: Response) => {
   const resultsMode = parseResultsMode(req.body.resultsMode);
   if (resultsMode) updates.resultsMode = resultsMode; else delete updates.resultsMode;
 
+  // Attachments change only through uploads and `removeAttachments`
+  // (public_id or url list), never by overwriting the array from the body.
+  delete updates.attachments;
+  delete updates.removeAttachments;
+  const removeAttachments = parseIdList(req.body.removeAttachments);
+  const attachmentFiles = uploadedFiles(req, "attachments");
+  if (removeAttachments.length || attachmentFiles.length) {
+    const current = await Quiz.findById(quizId).select("attachments").lean();
+    if (!current) throw new AppError(404, "Assessment not found");
+    // Check the limit before uploading anything.
+    mergeAttachments(current.attachments, removeAttachments, attachmentFiles.map(() => ({ url: "", public_id: "", filename: "", mimeType: "" })));
+    const added = await uploadAttachments(attachmentFiles);
+    updates.attachments = mergeAttachments(current.attachments, removeAttachments, added);
+  }
+
   // Handle image upload if file exists
-  if (req.file) {
-    const result = await uploadToCloudinary(req.file.path);
+  const cover = coverFile(req);
+  if (cover) {
+    const result = await uploadToCloudinary(cover.path);
     if (result) updates.image = result.secure_url;
   }
 
@@ -162,7 +199,7 @@ export const updateQuiz = catchAsync(async (req: Request, res: Response) => {
   res.status(200).json({
     success: true,
     message: "Assessment updated successfully",
-    data: updatedQuiz,
+    data: withAttachmentUrls(updatedQuiz),
   });
 });
 
@@ -172,7 +209,7 @@ export const getAllQuizzes = catchAsync(
     const quizzes = await Quiz.aggregate(withQuestionCount({ classId: { $in: await visibleClassIds(req.user) } }));
     res.status(200).json({
       success: true,
-      data: quizzes,
+      data: withAttachmentUrls(quizzes),
     });
   },
 );
@@ -187,7 +224,7 @@ export const getQuizzesByClass = catchAsync(
 
     res.status(200).json({
       success: true,
-      data: quizzes,
+      data: withAttachmentUrls(quizzes),
     });
   },
 );
@@ -216,7 +253,7 @@ export const getQuizzesByTeacher = catchAsync(
 
     res.status(200).json({
       success: true,
-      data: quizzes,
+      data: withAttachmentUrls(quizzes),
     });
   },
 );
@@ -385,7 +422,7 @@ export const getQuizzesForStudent = catchAsync(
           gradeLevel: student.gradeLevel,
           subject: subjectQuery || null,
         },
-        quizzes: data,
+        quizzes: withAttachmentUrls(data),
       },
     });
   },

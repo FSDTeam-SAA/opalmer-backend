@@ -1,6 +1,7 @@
 import { mediaCleanupPlugin } from '../utils/mediaCleanup.plugin';
 import mongoose, { Schema } from 'mongoose'
 import { IQuiz, QuizModel, RESULTS_MODES } from '../interface/quiz.interface'
+import { attachmentsField } from '../services/resourceContent.service'
 
 const quizSchema: Schema<IQuiz> = new Schema(
   {
@@ -24,6 +25,8 @@ const quizSchema: Schema<IQuiz> = new Schema(
       enum: RESULTS_MODES,
       default: 'teacher_review',
     },
+    // PDFs, photos/screenshots and Word documents shown with the assessment.
+    attachments: attachmentsField('files to an assessment'),
   },
   { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } }
 )

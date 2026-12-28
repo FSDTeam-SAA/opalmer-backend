@@ -15,13 +15,26 @@ import {
   updateLearningTip,
   deleteLearningTip,
 } from '../controllers/learningTip.controller'
+import { attachmentUpload } from '../middlewares/attachmentUpload.middleware'
+import { MAX_ATTACHMENTS } from '../services/resourceContent.service'
 
 const router = express.Router()
 
+// JSON or multipart: `files` (PDF, JPG/PNG/HEIC, DOC/DOCX; max 10) and an optional cover `image`.
+const tipFiles = attachmentUpload.fields([
+  { name: 'files', maxCount: MAX_ATTACHMENTS },
+  { name: 'image', maxCount: 1 },
+])
+
+// Cheap sign-in and role check BEFORE multer writes anything to disk:
+// teachers, administrators and admins (authorizeTypes lets both admin roles
+// through). resourceAccess keeps the school/ownership checks after the upload;
+// its own `protect` call is a no-op once req.user is set.
+const tipWriters = [protect, authorizeTypes('teacher')]
+
 // Create
-router.post('/',
-    // protect, authorizeRoles('administrator'),
-resourceAccess("learning-tips"), createLearningTip)
+// Create: teachers (own school), administrators and admins. Parents/students only read.
+router.post('/', ...tipWriters, tipFiles, resourceAccess("learning-tips"), createLearningTip)
 
 // Get by adminId (paginated)
 router.get('/by-admin', resourceAccess("learning-tips"), getLearningTipsByAdmin)
@@ -41,7 +54,7 @@ router.get(
 router.get('/:id', resourceAccess("learning-tips"), getSingleLearningTip)
 
 // Update
-router.patch('/:id', resourceAccess("learning-tips"), updateLearningTip)
+router.patch('/:id', ...tipWriters, tipFiles, resourceAccess("learning-tips"), updateLearningTip)
 
 // Delete
 router.delete('/:id', resourceAccess("learning-tips"), deleteLearningTip)

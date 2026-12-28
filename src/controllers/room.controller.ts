@@ -6,7 +6,9 @@ import mongoose from 'mongoose'
 import { uploadToCloudinary } from '../utils/cloudinary'
 import httpStatus from 'http-status'
 import { User } from '../models/user.model'
+import { toParticipantRoom } from '../utils/messageView'
 import {
+  assertStudentCanStartRoom,
   canCreateDirectRoom,
   canMessageUser,
   canAccessRoom,
@@ -96,7 +98,7 @@ export const createRoom = catchAsync(async (req: Request, res: Response) => {
 
   const participantUsers = await User.find({
     _id: { $in: normalizedParticipantIds },
-  }).select('_id isActive type')
+  }).select('_id isActive type role')
 
   if (participantUsers.length !== normalizedParticipantIds.length) {
     throw new AppError(404, 'One or more participants were not found')
@@ -115,11 +117,16 @@ export const createRoom = catchAsync(async (req: Request, res: Response) => {
   const isDirectRoom = req.body.type !== 'group' && normalizedParticipantIds.length === 2
 
   if (isDirectRoom) {
-    {
-      await canCreateDirectRoom(
-        authUser._id.toString(),
-        normalizedParticipantIds,
+    await canCreateDirectRoom(
+      authUser._id.toString(),
+      normalizedParticipantIds,
+    )
+
+    if (authUser.type === 'student' && !['admin', 'administrator'].includes(authUser.role)) {
+      const peer = participantUsers.find(
+        (u) => String(u._id) !== String(authUser._id),
       )
+      await assertStudentCanStartRoom(String(authUser._id), peer)
     }
 
     const existingDirectRooms = await Room.find({
@@ -335,7 +342,8 @@ export const getRoomsByUserId = catchAsync(
     res.status(200).json({
       success: true,
       results: rooms.length,
-      data: rooms,
+      // A deleted last message is shown as a placeholder, never its content.
+      data: rooms.map((room: any) => toParticipantRoom(room)),
     })
   },
 )

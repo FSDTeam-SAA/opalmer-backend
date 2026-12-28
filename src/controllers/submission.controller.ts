@@ -16,6 +16,12 @@ const assignment = async (actor: any, id: string, write = false) => {
   if (actor.type === 'student' && homework.studentIds?.length && !homework.studentIds.some(s => sameId(s, actor._id))) throw new AppError(403, 'Assignment is not assigned to you');
   return homework;
 };
+/** True when work is handed in after the assignment's due date. */
+export const isLate = (dueDate: Date | string | null | undefined, at: Date = new Date()) => {
+  if (!dueDate) return false;
+  const due = new Date(dueDate);
+  return !Number.isNaN(due.getTime()) && at.getTime() > due.getTime();
+};
 const safe = (record: any, actor: any) => {
   if (!record) return null;
   const data = record.toObject();
@@ -43,12 +49,15 @@ export const saveSubmission = catchAsync(async (req, res) => {
   }
   const submit = req.body.submit === true || req.body.submit === 'true';
   if (submit && !response && !files.length) throw new AppError(400, 'Add a response or a file before submitting');
+  // Never blocked after the due date (absent students catch up later); flagged instead.
+  const submittedAt = new Date();
+  const late = isLate(homework.dueDate, submittedAt);
   const filter: any = existing ? { _id: existing._id, status: 'draft', updatedAt: existing.updatedAt } : { homeworkId: homework._id, studentId: req.user!._id };
-  const record = await Submission.findOneAndUpdate(filter, { $set: { homeworkId: homework._id, classId: homework.classId, studentId: req.user!._id, response, files, status: submit ? 'submitted' : 'draft', ...(submit ? { submittedAt: new Date() } : {}) } }, { new: true, upsert: !existing, runValidators: true });
+  const record = await Submission.findOneAndUpdate(filter, { $set: { homeworkId: homework._id, classId: homework.classId, studentId: req.user!._id, response, files, status: submit ? 'submitted' : 'draft', ...(submit ? { submittedAt, late } : {}) } }, { new: true, upsert: !existing, runValidators: true });
   if (!record) throw new AppError(409, 'Submission changed. Reload and retry.');
   if (submit) {
     const cls = await Class.findById(homework.classId);
-    if (cls) await createNotification({ to: cls.teacherId, type: 'submission', id: homework._id, classId: homework.classId, studentId: req.user!._id, message: `A student submitted ${homework.title}.`, eventKey: `submission:${record._id}` });
+    if (cls) await createNotification({ to: cls.teacherId, type: 'submission', id: homework._id, classId: homework.classId, studentId: req.user!._id, message: `A student submitted ${homework.title}${late ? ' (late)' : ''}.`, eventKey: `submission:${record._id}` });
     // Parents see the assignment move from open to submitted right away.
     await emitStudentDataChanged({ type: 'submission', id: homework._id, studentId: req.user!._id, classId: homework.classId });
   }

@@ -16,6 +16,7 @@ import { QuizResult } from "../models/quizResult.model";
 import school from "../models/school.model";
 import { StuAssignToClass } from "../models/stuAssignToClass.model";
 import { User } from "../models/user.model";
+import { SUPPORTED_LANGUAGES } from "../constants/languages";
 import { createNotification } from "../sockets/notification.service";
 import catchAsync from "../utils/catchAsync";
 import { uploadToCloudinary } from "../utils/cloudinary";
@@ -174,7 +175,15 @@ const findAdministratorSchool = async (administratorId: string) => {
 /*****************
  * REGISTER USER *
  *****************/
+// There is no public self-signup. The route is mounted behind `protect` +
+// `authorizeRoles("admin", "administrator")`; this controller re-checks the
+// actor and pins an administrator to their own school.
 export const registerUser = catchAsync(async (req: Request, res: Response) => {
+  const actor = req.user as unknown as IUser | undefined;
+  if (!actor?._id) throw new AppError(httpStatus.UNAUTHORIZED, "Authentication required");
+  if (!isAdministrator(actor)) {
+    throw new AppError(httpStatus.FORBIDDEN, "Only Admin or an administrator can create accounts");
+  }
   const {
     username,
     phoneNumber,
@@ -185,9 +194,17 @@ export const registerUser = catchAsync(async (req: Request, res: Response) => {
     password,
     email,
     role,
-    schoolId,
     gender,
   } = req.body;
+  let schoolId = req.body.schoolId ? String(req.body.schoolId) : undefined;
+  if (schoolId && !mongoose.isValidObjectId(schoolId)) throw new AppError(400, "Invalid school ID");
+  if (actor.role === "administrator") {
+    const adminSchool = await findAdministratorSchool(actor._id.toString());
+    if (schoolId && schoolId !== adminSchool._id.toString()) {
+      throw new AppError(httpStatus.FORBIDDEN, "You can only create accounts in your own school");
+    }
+    schoolId = adminSchool._id.toString();
+  }
 
   // Validate required fields
   if (!username || !Id || !password) {
@@ -197,10 +214,10 @@ export const registerUser = catchAsync(async (req: Request, res: Response) => {
     );
   }
 
-  if (role === "admin" || role === "administrator") {
+  if (role !== undefined && role !== "" && role !== "user") {
     throw new AppError(
       400,
-      "Admin and administrator accounts must be created by an admin.",
+      "Admin and administrator accounts must be created from the Administrators page.",
     );
   }
 
@@ -234,13 +251,12 @@ export const registerUser = catchAsync(async (req: Request, res: Response) => {
     type,
     gradeLevel,
     email,
-    role,
+    role: "user",
     schoolId,
     gender,
-    ...(["teacher", "student"].includes(type) ? { state: "inactive", isActive: false } : {}),
   });
 
-  const adminUsers = await User.findOne({ role: "admin" });
+  const adminUsers = actor.role === "admin" ? null : await User.findOne({ role: "admin" });
 
   if (adminUsers) await createNotification({
     to: new mongoose.Types.ObjectId(adminUsers._id as any),
@@ -783,6 +799,9 @@ export const updateUser = catchAsync(async (req: Request, res: Response) => {
     ? ["username", "phoneNumber", "email", "age", "gender", "gradeLevel", "state", "language", "notificationPreferences", "communicationPreferences", "subjects", "locationState", "accommodations", "notes"]
     : ["username", "phoneNumber", "email", "age", "gender", "language", "locationState", "notificationPreferences", "communicationPreferences", ...(authUser.type === "teacher" ? ["gradeLevel", "subjects"] : [])];
   const updateData: Record<string, any> = Object.fromEntries(allowed.filter(key => key in req.body).map(key => [key, req.body[key]]));
+  if ("language" in updateData && !(SUPPORTED_LANGUAGES as readonly string[]).includes(String(updateData.language))) {
+    throw new AppError(400, "Choose a supported language");
+  }
   if ("subjects" in updateData) {
     if (typeof updateData.subjects === "string") {
       try { updateData.subjects = JSON.parse(updateData.subjects); }
@@ -1086,7 +1105,9 @@ export const getContacts = catchAsync(async (req: Request, res: Response) => {
     `getContacts: Current user ${currentUser.username} (Role: ${currentUser.role}, Type: ${currentUser.type})`,
   );
 
-  if (isCallMode && currentUser.type !== 'parent') {
+  // Students get the same "my teachers" list for calls as for messages, so
+  // they are never offered someone the room endpoint would refuse.
+  if (isCallMode && !["parent", "student"].includes(currentUser.type)) {
     const contacts = await User.find(query)
       .select("_id username role type avatar phoneNumber email gradeLevel")
       .limit(50);
@@ -1158,27 +1179,28 @@ export const getContacts = catchAsync(async (req: Request, res: Response) => {
     // Administrators can message anyone in their school
     // No extra filtering needed beyond schoolId which is already in query
   } else if (currentUser.type === "student") {
-    // Students message teachers and other students in their classes
+    // Students can only start conversations with the teachers of the classes
+    // they are enrolled in (enforced again in room creation).
     const classAssignments = await StuAssignToClass.find({
       studentId: currentUser._id,
     }).select("classId");
     const classIds = classAssignments.map((a) => a.classId);
 
-    const classmateAssignments = await StuAssignToClass.find({
-      classId: { $in: classIds },
-    }).select("studentId");
-    const classmateIds = classmateAssignments.map((a) => a.studentId);
-
     const classes = await Class.find({ _id: { $in: classIds } }).select(
-      "teacherId",
+      "teacherId subject",
     );
-    const teacherIds = classes.map((c) => c.teacherId);
+    const teacherSubjects: Record<string, string[]> = {};
+    classes.forEach((c: any) => {
+      if (!c.teacherId) return;
+      const key = c.teacherId.toString();
+      teacherSubjects[key] ??= [];
+      if (c.subject && !teacherSubjects[key].includes(c.subject)) teacherSubjects[key].push(c.subject);
+    });
 
     query.$or = [
-      { _id: { $in: classmateIds }, type: "student" },
-      { _id: { $in: teacherIds }, type: "teacher" },
-      { role: "administrator" },
+      { _id: { $in: Object.keys(teacherSubjects) }, type: "teacher", role: "user" },
     ];
+    (req as any).teacherSubjects = teacherSubjects;
   } else if (currentUser.type === "parent") {
     const childLinks = await ParentsChild.find({
       parentId: currentUser._id,
@@ -1214,7 +1236,8 @@ export const getContacts = catchAsync(async (req: Request, res: Response) => {
     } else if (c.type === "student") {
       subtitle = `Student (Grade ${c.gradeLevel || "N/A"})`;
     } else if (c.type === "teacher") {
-      subtitle = `Teacher`;
+      const subjects = ((req as any).teacherSubjects || {})[(c as any)._id.toString()];
+      subtitle = subjects?.length ? `Teacher · ${subjects.join(", ")}` : `Teacher`;
     }
 
     return {

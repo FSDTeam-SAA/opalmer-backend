@@ -55,12 +55,14 @@ test("asset extraction handles object attachments, URL arrays, nested question/s
     ).length,
     2,
   );
+  // Client: deleted chat messages stay reviewable by admins, so a soft-deleted
+  // record still owns its files (previously this returned 0 and freed them).
   assert.equal(
     media.recordAssets(
       { isDeleted: true, file: [{ url: url("image", "a.jpg") }] },
       ["file"],
     ).length,
-    0,
+    1,
   );
 });
 

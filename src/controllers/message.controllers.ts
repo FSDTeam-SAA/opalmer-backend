@@ -9,6 +9,7 @@ import { emitToRoom, emitToRoomMembers } from '../services/realtime.service'
 import { deliverFiles, uploadToCloudinary } from '../utils/cloudinary'
 import { canAccessRoom } from '../utils/chatAccess'
 import { Room } from '../models/room.model'
+import { DELETED_PLACEHOLDER, toParticipantMessage, toParticipantMessages } from '../utils/messageView'
 
 /***************
  * CREATE MESSAGE
@@ -69,7 +70,7 @@ export const createMessage = catchAsync(async (req: Request, res: Response) => {
     lastMessageAt: new Date()
   })
 
-  const deliveredMessage = deliverFiles(newMessage)
+  const deliveredMessage = deliverFiles(toParticipantMessage(newMessage))
   emitToRoomMembers(roomId, accessibleRoom.participants.map(participant => String(participant.userId)), 'newMessage', deliveredMessage)
   const room = await Room.findById(roomId);
   let notificationWarning;
@@ -115,7 +116,7 @@ export const getMessagesByRoom = catchAsync(
     res.status(httpStatus.OK).json({
       success: true,
       message: 'Messages fetched',
-      data: deliverFiles(messages),
+      data: deliverFiles(toParticipantMessages(messages)),
       meta: {
         page,
         limit,
@@ -128,14 +129,18 @@ export const getMessagesByRoom = catchAsync(
 
 /***************
  * UPDATE MESSAGE
+ * The previous text is kept in the admin-only `editHistory`.
  ***************/
 export const updateMessage = catchAsync(async (req: Request, res: Response) => {
   const authUser = req.user as any
   const { messageId } = req.params
-  const { message } = req.body
+  const { message } = req.body ?? {}
 
   if (!authUser?._id) {
     throw new AppError(httpStatus.UNAUTHORIZED, 'User not authenticated')
+  }
+  if (!mongoose.Types.ObjectId.isValid(messageId)) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'Invalid message ID')
   }
 
   const existing = await Message.findById(messageId)
@@ -149,22 +154,60 @@ export const updateMessage = catchAsync(async (req: Request, res: Response) => {
       'You can only edit your own messages'
     )
   }
+  if (existing.isDeleted) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'A deleted message cannot be edited')
+  }
+  if (typeof message !== 'string') {
+    throw new AppError(httpStatus.BAD_REQUEST, 'Message must be text')
+  }
+  const text = message.trim()
+  if (!text && !existing.file?.length) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'Message cannot be empty')
+  }
+  if (text.length > 5000) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'Message cannot exceed 5000 characters')
+  }
 
-  const updated = await Message.findByIdAndUpdate(
-    messageId,
-    { message, isEdited: true },
+  // Nothing changed: no history entry, no "Edited" badge.
+  if (text === (existing.message ?? '')) {
+    res.status(httpStatus.OK).json({
+      success: true,
+      message: 'Message updated',
+      data: deliverFiles(toParticipantMessage(existing)),
+    })
+    return
+  }
+
+  const updated = await Message.findOneAndUpdate(
+    { _id: messageId, isDeleted: { $ne: true } },
+    {
+      $set: { message: text, isEdited: true },
+      $push: { editHistory: { message: existing.message ?? '', editedAt: new Date() } },
+      // Cached translations belong to the old text.
+      $unset: { translations: 1 },
+    },
     { new: true }
+  )
+  if (!updated) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'A deleted message cannot be edited')
+  }
+
+  await Room.updateOne(
+    { _id: existing.roomId, lastMessageId: existing._id },
+    { $set: { lastMessage: text || 'Attachment' } }
   )
 
   res.status(httpStatus.OK).json({
     success: true,
     message: 'Message updated',
-    data: deliverFiles(updated),
+    data: deliverFiles(toParticipantMessage(updated)),
   })
 })
 
 /***************
  * DELETE MESSAGE
+ * Soft delete: text and files stay in the database for admin review;
+ * participants only ever receive a "deleted" placeholder.
  ***************/
 export const deleteMessage = catchAsync(async (req: Request, res: Response) => {
   const authUser = req.user as any
@@ -172,6 +215,9 @@ export const deleteMessage = catchAsync(async (req: Request, res: Response) => {
 
   if (!authUser?._id) {
     throw new AppError(httpStatus.UNAUTHORIZED, 'User not authenticated')
+  }
+  if (!mongoose.Types.ObjectId.isValid(messageId)) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'Invalid message ID')
   }
 
   const existing = await Message.findById(messageId)
@@ -186,15 +232,26 @@ export const deleteMessage = catchAsync(async (req: Request, res: Response) => {
     )
   }
 
-  const deleted = await Message.findByIdAndUpdate(
-    messageId,
-    { isDeleted: true, deletedAt: new Date(), file: [] },
-    { new: true }
+  // Deleting twice is harmless and keeps the original deletion time.
+  const deleted = existing.isDeleted
+    ? existing
+    : (await Message.findOneAndUpdate(
+        { _id: messageId, isDeleted: { $ne: true } },
+        { $set: { isDeleted: true, deletedAt: new Date() } },
+        { new: true }
+      )) ?? existing
+
+  await Room.updateOne(
+    { _id: existing.roomId, lastMessageId: existing._id },
+    { $set: { lastMessage: DELETED_PLACEHOLDER } }
   )
 
   res.status(httpStatus.OK).json({
     success: true,
     message: 'Message deleted',
-    data: deleted,
+    data: toParticipantMessage({ ...plainMessage(deleted), isDeleted: true }),
   })
 })
+
+const plainMessage = (value: any) =>
+  value && typeof value.toObject === 'function' ? value.toObject() : { ...value }

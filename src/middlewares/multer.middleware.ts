@@ -28,18 +28,22 @@ export const profileUpload = multer({
   },
 });
 
+// Shared attachment filter (assignments, homework, submissions, lessons, ...).
+// HEIC/HEIF are iPhone photos and screenshots.
+const uploadMimeTypes = /jpeg|jpg|png|heic|heif|pdf|msword|powerpoint|doc|ppt|mp4|webm|quicktime|mov|mpeg|mp3|m4a|wav|ogg|octet-stream|officedocument/
+const uploadExtensions = /^\.(jpe?g|png|heic|heif|pdf|docx?|pptx?|mp4|webm|mov|mp3|m4a|wav|ogg)$/
+
+export const uploadAllowed = (file: { originalname: string; mimetype: string }) =>
+  uploadMimeTypes.test(file.mimetype) && uploadExtensions.test(path.extname(file.originalname).toLowerCase())
+
 export const upload = multer({
   storage: storage,
   limits: { fileSize: maxUploadMb * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const filetypes = /jpeg|jpg|png|pdf|doc|ppt|mp4|webm|quicktime|mov|mpeg|mp3|m4a|wav|ogg|octet-stream|officedocument/
-    const mimetype = filetypes.test(file.mimetype)
-    const extname = /^\.(jpe?g|png|pdf|docx?|pptx?|mp4|webm|mov|mp3|m4a|wav|ogg)$/.test(path.extname(file.originalname).toLowerCase())
-
-    if (mimetype && extname) {
+    if (uploadAllowed(file)) {
       return cb(null, true)
     }
-    cb(new AppError(400, 'Unsupported attachment format. Choose a PDF, JPG, PNG, Word, PowerPoint, video or audio file.'))
+    cb(new AppError(400, 'Unsupported attachment format. Choose a PDF, JPG, PNG, HEIC, Word, PowerPoint, video or audio file.'))
   },
 })
 

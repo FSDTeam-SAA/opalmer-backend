@@ -40,9 +40,7 @@ export const mediaCleanupPlugin = (
     );
     if (
       !/delete|replace/i.test(operation) &&
-      !changed.some(
-        (key) =>
-          key === "isDeleted" ||
+      !changed.some((key) =>
           fields.some(
             (field) =>
               key === field ||
@@ -54,7 +52,7 @@ export const mediaCleanupPlugin = (
       return;
     const query = this.model
       .find(this.getFilter())
-      .select([...fields, "isDeleted"].join(" "));
+      .select(fields.join(" "));
     if (!["deleteMany", "updateMany"].includes(operation)) query.limit(1);
     const session = this.getOptions().session;
     if (session) query.session(session);
@@ -81,15 +79,11 @@ export const mediaCleanupPlugin = (
     );
   }
   schema.pre("save", async function (this: any) {
-    if (
-      this.isNew ||
-      (!fields.some((field) => this.isModified(field)) &&
-        !this.isModified("isDeleted"))
-    )
-      return;
+    // A soft delete (isDeleted) keeps the files, so only asset fields matter.
+    if (this.isNew || !fields.some((field) => this.isModified(field))) return;
     const query = this.constructor
       .findById(this._id)
-      .select([...fields, "isDeleted"].join(" "));
+      .select(fields.join(" "));
     const session = this.$session();
     if (session) query.session(session);
     this[staged] = collect([await query.lean()]);

@@ -36,7 +36,16 @@ import { authorizeRoles, protect, protectChallenge } from "../middlewares/auth.m
 import { upload, profileUpload } from "../middlewares/multer.middleware";
 const router = express.Router();
 
-router.post("/register", upload.single("image"), resourceAccess("users"), registerUser);
+// No public self-signup: only Admin / an administrator (own school) may create
+// accounts here. Auth runs before multer so anonymous uploads never hit disk.
+router.post(
+  "/register",
+  rateLimit(30, 15 * 60_000),
+  protect,
+  authorizeRoles("admin", "administrator"),
+  upload.single("image"),
+  resourceAccess("users"), registerUser,
+);
 router.post("/login", rateLimit(10, 15 * 60_000), resourceAccess("users"), loginUser);
 
 router.post("/forgot-password", rateLimit(5, 15 * 60_000), forgotPassword);

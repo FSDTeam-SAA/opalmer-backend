@@ -13,6 +13,8 @@ export interface IQuiz {
   time: number // duration in minutes
   status?: 'draft' | 'published'
   resultsMode?: ResultsMode
+  // Teacher-attached PDFs, photos/screenshots and Word documents (max 10).
+  attachments?: { url: string; public_id: string; filename: string; mimeType: string }[]
   created_at?: Date
   updated_at?: Date
   // Computed by list-endpoint aggregation (withQuestionCount); not persisted.

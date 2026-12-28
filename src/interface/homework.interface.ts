@@ -12,6 +12,10 @@ export interface IHomework extends Document {
   studentIds?: Types.ObjectId[]
   standards?: string[]
   archived: boolean
+  kind?: 'assignment' | 'homework'
+  lessonId?: Types.ObjectId | null
+  assignedDate?: Date
+  links?: { url: string; title?: string; kind: 'youtube' | 'link' }[]
   created_at?: Date
   updated_at?: Date
 }
