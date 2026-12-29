@@ -19,6 +19,7 @@ export const mediaFields: Record<string, string[]> = {
   QuizResult: ["scanImage"],
   QuizQA: ["questions.imageUrl"],
   LearningTip: ["img", "imageUrl", "sections.imageUrls", "files"],
+  Announcement: ["attachments"],
 };
 export type CloudAsset = {
   publicId: string;

@@ -184,6 +184,11 @@ export const feedAnnouncements = catchAsync(async (req, res) => {
     success: true,
     data: rows.map(row => ({
       _id: row._id, title: row.title, message: row.message, createdAt: row.createdAt,
+      // Signed downloadUrl is added for raw files (PDF/Office documents).
+      attachments: deliverFiles((row.attachments ?? []).map((file: any) => ({
+        url: file.url, public_id: file.public_id, filename: file.filename ?? '', kind: file.kind,
+        mimeType: file.mimeType ?? '', size: file.size ?? 0, ...(file.durationSec != null ? { durationSec: file.durationSec } : {}),
+      }))),
       classId: classRef(row.classId),
       teacherId: row.teacherId ? { _id: row.teacherId._id, username: row.teacherId.username, avatar: row.teacherId.avatar } : null,
     })),

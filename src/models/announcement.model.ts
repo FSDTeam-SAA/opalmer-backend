@@ -1,4 +1,17 @@
 import { Schema, model } from 'mongoose';
+import { MAX_ATTACHMENTS } from '../services/resourceContent.service';
+import { mediaCleanupPlugin } from '../utils/mediaCleanup.plugin';
+
+// PDFs, images/screenshots, Office documents, audio files and voice notes.
+export const announcementAttachmentSchema = new Schema({
+  url: { type: String, required: true },
+  public_id: { type: String, default: '' },
+  filename: { type: String, default: '', maxlength: 300 },
+  kind: { type: String, enum: ['image', 'pdf', 'document', 'audio'], required: true },
+  mimeType: { type: String, default: '', maxlength: 200 },
+  size: { type: Number, default: 0, min: 0 },
+  durationSec: { type: Number, min: 0, max: 60 * 60 },
+}, { _id: false });
 
 const schema = new Schema({
   teacherId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
@@ -8,5 +21,14 @@ const schema = new Schema({
   notifyStudent: { type: Boolean, default: true },
   notifyParent: { type: Boolean, default: true },
   deliveryStatus: { type: String, enum: ['pending', 'sent', 'failed'], default: 'pending' },
+  attachments: {
+    type: [announcementAttachmentSchema],
+    default: [],
+    validate: {
+      validator: (value: unknown[]) => !value || value.length <= MAX_ATTACHMENTS,
+      message: `Attach at most ${MAX_ATTACHMENTS} files`,
+    },
+  },
 }, { timestamps: true });
+schema.plugin(mediaCleanupPlugin, { model: 'Announcement' });
 export const Announcement = model('Announcement', schema);

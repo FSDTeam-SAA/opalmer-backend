@@ -10,6 +10,7 @@ import { Attendance } from '../models/attendance.model';
 import { Lesson } from '../models/lesson.model';
 import AcademicDocument from '../models/academicDocument.model';
 import { Announcement } from '../models/announcement.model';
+import { deliverFiles } from '../utils/cloudinary';
 import { AdminAnnouncement } from '../models/adminAnnouncement.model';
 import { studentResult } from '../services/assessment.service';
 import { assertClass, assertUser, sameId, visibleStudentIds } from '../services/access.service';
@@ -72,5 +73,7 @@ export const notificationDestination = catchAsync(async (req, res) => {
     if (data) { await assertClass(req.user, data.classId); if (data.studentId) await assertUser(req.user, data.studentId); }
   }
   if (!data) throw new AppError(404, 'This item is no longer available');
+  // Announcement attachments (PDF/Office files) need signed download links.
+  if (kind === 'announcement' && typeof data.toObject === 'function' && data.attachments?.length) data = deliverFiles(data.toObject());
   res.json({ success: true, data: { kind, record: data, studentId: notification.studentId, classId: notification.classId } });
 });

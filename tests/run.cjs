@@ -31,3 +31,5 @@ require("./assessment-resources.test.cjs");
 require("./upload-role-order.test.cjs");
 require("./message-translate.test.cjs");
 require("./chat-retention.test.cjs");
+require("./link-child.test.cjs");
+require("./announcement-attachments.test.cjs");

@@ -6,7 +6,9 @@ import { StuAssignToClass } from '../models/stuAssignToClass.model';
 import { TeacherResource } from '../models/teacherResource.model';
 import { Announcement } from '../models/announcement.model';
 import { notifyClass, notifyStudentFamily } from '../sockets/notification.service';
-import { uploadToCloudinary } from '../utils/cloudinary';
+import { deliverFiles, uploadToCloudinary } from '../utils/cloudinary';
+import { discardTempFiles, parseJsonField, uploadedFiles } from '../services/resourceContent.service';
+import { ANNOUNCEMENT_FILE_FIELDS, ANNOUNCEMENT_FORMAT_MESSAGE, ANNOUNCEMENT_MAX_FILES, announcementFileAllowed, announcementFileKind, announcementFileLimit } from '../middlewares/attachmentUpload.middleware';
 import { Class } from '../models/class.model';
 import { Quiz } from '../models/quiz.model';
 import { QuizResult } from '../models/quizResult.model';
@@ -120,25 +122,87 @@ export const createResource = catchAsync(async (req, res) => {
 export const listAnnouncements = catchAsync(async (req, res) => {
   const classId = objectId(req.query.classId, 'class ID');
   await assertClass(req.user, classId, true);
-  res.json({ success: true, data: await Announcement.find({ classId, teacherId: req.user!._id }).sort({ createdAt: -1 }).lean() });
+  res.json({ success: true, data: deliverFiles(await Announcement.find({ classId, teacherId: req.user!._id }).sort({ createdAt: -1 }).lean()) });
 });
 
+const plain = (record: any) => (typeof record?.toObject === 'function' ? record.toObject() : record);
+
+/** Optional `attachmentMeta`: JSON `[{ filename, durationSec }]` for voice notes and audio files. */
+export const parseAttachmentMeta = (raw: unknown): Map<string, number> => {
+  const durations = new Map<string, number>();
+  let value: unknown;
+  try { value = parseJsonField(raw); } catch { return durations; }
+  if (!Array.isArray(value)) return durations;
+  for (const item of value as any[]) {
+    const seconds = Number(item?.durationSec);
+    if (typeof item?.filename === 'string' && Number.isFinite(seconds) && seconds >= 0 && seconds <= 3600) {
+      durations.set(item.filename, Math.round(seconds));
+    }
+  }
+  return durations;
+};
+
+/** Validates count, type and per-kind size before anything reaches Cloudinary. */
+export const checkAnnouncementFiles = (files: Express.Multer.File[]) => {
+  if (files.length > ANNOUNCEMENT_MAX_FILES) throw new AppError(400, `Attach at most ${ANNOUNCEMENT_MAX_FILES} files`);
+  for (const file of files) {
+    const kind = announcementFileKind(file);
+    if (!kind || !announcementFileAllowed(file)) throw new AppError(400, ANNOUNCEMENT_FORMAT_MESSAGE);
+    if ((file.size ?? 0) > announcementFileLimit(kind)) {
+      throw new AppError(413, `${file.originalname} is too large. ${kind === 'audio' ? 'Audio files can be up to 25 MB' : 'Images and documents can be up to 20 MB'}.`);
+    }
+  }
+};
+
+export const uploadAnnouncementFiles = async (files: Express.Multer.File[], durations: Map<string, number>) => {
+  const saved: any[] = [];
+  try {
+    for (const file of files) {
+      const kind = announcementFileKind(file)!;
+      const uploaded = await uploadToCloudinary(file.path);
+      if (!uploaded) throw new AppError(502, `Could not upload ${file.originalname}. Please retry.`);
+      const duration = kind === 'audio'
+        ? durations.get(file.originalname) ?? (Number.isFinite(Number((uploaded as any).duration)) ? Math.round(Number((uploaded as any).duration)) : undefined)
+        : undefined;
+      saved.push({
+        url: uploaded.secure_url, public_id: uploaded.public_id, filename: file.originalname, kind,
+        mimeType: file.mimetype, size: file.size ?? 0, ...(duration !== undefined ? { durationSec: duration } : {}),
+      });
+    }
+    return saved;
+  } catch (error) {
+    discardTempFiles(files);
+    throw error;
+  }
+};
+
 export const createAnnouncement = catchAsync(async (req, res) => {
-  const classId = objectId(req.body.classId, 'class ID');
-  const cls = await assertClass(req.user, classId, true);
-  if (!sameId(cls.teacherId, req.user)) throw new AppError(403, 'Only the class teacher can send announcements');
-  const title = requiredText(req.body.title, 'a title', 200);
-  const message = requiredText(req.body.message, 'a message', 10000);
-  const notifyStudent = enabled(req.body.notifyStudent), notifyParent = enabled(req.body.notifyParent);
-  if (!notifyStudent && !notifyParent) throw new AppError(400, 'Select students, parents or both');
-  const announcement = await Announcement.create({ teacherId: req.user!._id, classId, title, message, notifyStudent, notifyParent });
+  // JSON bodies keep working; multipart adds `files` (or `files[]`) in the same request.
+  const files = uploadedFiles(req, ...ANNOUNCEMENT_FILE_FIELDS);
+  let announcement: any;
+  try {
+    const classId = objectId(req.body.classId, 'class ID');
+    const cls = await assertClass(req.user, classId, true);
+    if (!sameId(cls.teacherId, req.user)) throw new AppError(403, 'Only the class teacher can send announcements');
+    const title = requiredText(req.body.title, 'a title', 200);
+    const message = requiredText(req.body.message, 'a message', 10000);
+    const notifyStudent = enabled(req.body.notifyStudent), notifyParent = enabled(req.body.notifyParent);
+    if (!notifyStudent && !notifyParent) throw new AppError(400, 'Select students, parents or both');
+    checkAnnouncementFiles(files);
+    // Files are saved before the announcement, so notifications never point at missing files.
+    const attachments = await uploadAnnouncementFiles(files, parseAttachmentMeta(req.body.attachmentMeta));
+    announcement = await Announcement.create({ teacherId: req.user!._id, classId, title, message, notifyStudent, notifyParent, attachments });
+  } catch (error) {
+    discardTempFiles(files);
+    throw error;
+  }
   const sent = await deliverAnnouncement(announcement);
-  res.status(201).json({ success: true, data: announcement, notificationWarning: sent ? undefined : 'Announcement saved. Some notifications failed; retry from announcement history.' });
+  res.status(201).json({ success: true, data: deliverFiles(plain(announcement)), notificationWarning: sent ? undefined : 'Announcement saved. Some notifications failed; retry from announcement history.' });
 });
 
 async function deliverAnnouncement(announcement: any) {
   try {
-    await notifyClass({ classId: announcement.classId, type: 'announcement', id: announcement._id, message: `${announcement.title}: ${announcement.message}`, eventKey: `announcement:${announcement._id}`, notifyStudent: announcement.notifyStudent, notifyParent: announcement.notifyParent });
+    await notifyClass({ classId: announcement.classId, type: 'announcement', id: announcement._id, message: `${announcement.title}${announcement.attachments?.length ? ' (with attachments)' : ''}: ${announcement.message}`, eventKey: `announcement:${announcement._id}`, notifyStudent: announcement.notifyStudent, notifyParent: announcement.notifyParent });
     announcement.deliveryStatus = 'sent';
   } catch { announcement.deliveryStatus = 'failed'; }
   await announcement.save();
@@ -150,7 +214,7 @@ export const retryAnnouncement = catchAsync(async (req, res) => {
   if (!announcement) throw new AppError(404, 'Announcement not found');
   await assertClass(req.user, announcement.classId, true);
   const sent = await deliverAnnouncement(announcement);
-  res.json({ success: true, data: announcement, notificationWarning: sent ? undefined : 'Some notifications still could not be sent. Please retry later.' });
+  res.json({ success: true, data: deliverFiles(plain(announcement)), notificationWarning: sent ? undefined : 'Some notifications still could not be sent. Please retry later.' });
 });
 
 export const teacherActivity = catchAsync(async (req, res) => {

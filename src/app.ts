@@ -8,6 +8,7 @@ import router from "./routes";
 import config from "./config/config";
 import { fileDeliveryReplacer } from "./utils/mediaDelivery";
 import { signFileDownload } from "./utils/cloudinary";
+import { linkChildPage } from "./utils/linkChild";
 const app = express();
 app.set("json replacer", fileDeliveryReplacer(config.cloudinary.cloudName, signFileDownload));
 
@@ -64,6 +65,10 @@ app.get("/health", (_req, res) => {
     uptime: process.uptime(),
   });
 });
+
+// "Open in AchieverPlus" landing page linked from the guardian invitation
+// email (public, root-mounted like /health; hands off to achieverplus://).
+app.get("/link-child", rateLimit(30), linkChildPage);
 
 app.use("/api/v1", trackMediaUploads, router);
 

@@ -1,3 +1,5 @@
+import { linkChildWebUrl } from './linkChild';
+
 const escapeHtml = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, character => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[character]!));
@@ -49,6 +51,23 @@ export function guardianInvitationEmail({ studentName, studentId, code, expiresA
   const id = escapeHtml(studentId);
   const safeCode = escapeHtml(code);
   const expiry = escapeHtml(formatExpiry(expiresAt));
+  // HTTPS link (custom schemes are stripped by Gmail) to a page that opens the
+  // app's Link Student form prefilled. The manual steps below stay as fallback.
+  const openUrl = linkChildWebUrl(studentId, code);
+  const openButton = openUrl ? `
+
+          <tr>
+            <td align="center" style="padding:4px 32px 20px">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" bgcolor="${BRAND}" style="border-radius:12px">
+                    <a href="${escapeHtml(openUrl)}" target="_blank" style="display:inline-block;padding:15px 34px;font-size:17px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px;font-family:${FONT}">Open in AchieverPlus</a>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:13px;line-height:20px;color:#8a7f93;margin-top:10px">On your phone, tap to open the app with the Student ID and Invitation Code filled in.</div>
+            </td>
+          </tr>` : '';
 
   const html = `<!doctype html>
 <html lang="en">
@@ -104,7 +123,7 @@ export function guardianInvitationEmail({ studentName, studentId, code, expiresA
                 </tr>
               </table>
             </td>
-          </tr>
+          </tr>${openButton}
 
           <tr>
             <td style="padding:8px 32px">
@@ -152,6 +171,7 @@ export function guardianInvitationEmail({ studentName, studentId, code, expiresA
     '',
     `Single use, valid for 72 hours. Expires ${formatExpiry(expiresAt)}.`,
     '',
+    ...(openUrl ? ['Open in AchieverPlus (on your phone, fills in the details for you):', openUrl, ''] : []),
     'How to link your child:',
     ...STEPS.map((line, index) => `${index + 1}. ${line}`),
     '',
