@@ -66,7 +66,9 @@ for (const [name, query] of [
   test(`link-child page rejects ${name} without echoing input`, () => {
     const out = render(query);
     assert.equal(out.status, 400);
-    assert.doesNotMatch(out.body, /achieverplus:\/\/|<script|alert|onload|S2|AAAA/);
+    // The random CSP nonce can contain any base64 text (e.g. "S2"); ignore it.
+    const body = out.body.replace(/nonce="[^"]*"/g, 'nonce=""');
+    assert.doesNotMatch(body, /achieverplus:\/\/|<script|alert|onload|S2|AAAA/);
     assert.match(out.body, /Add child/);
     assert.match(out.headers['content-security-policy'], /default-src 'none'/);
   });
