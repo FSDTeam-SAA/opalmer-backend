@@ -336,6 +336,30 @@ if (!enabled) {
     assert.equal((await ok(S.admin, 'DELETE', '/library/standards/teks')).data.count, 2);
   });
 
+  test('student support: EB and SPED sections, levels, staff by default, facets', async () => {
+    await seed();
+    const base = { title: 'S', grades: '3', subject: 'math', type: 'strategy', body: 'Text', status: 'published', rightsConfirmed: true };
+    const add = async (extra) => (await ok(S.admin, 'POST', '/library', { ...base, ...extra })).data;
+    const stems = await add({ title: 'Stems', supports: ['eb'], supportItems: ['sentence_stems', 'accommodations'], languageLevels: ['beginning'] });
+    assert.deepEqual([stems.supportItems, stems.audience], [['sentence_stems'], ['teacher']], 'an item of another section is dropped');
+    await add({ title: 'Both', supports: 'sped;eb', supportItems: 'accommodations' });
+    const sped = await add({ title: 'Extra time', supports: 'sped', languageLevels: 'beginning', audience: 'teacher;student' });
+    assert.deepEqual(sped.languageLevels, []);
+    await add({ title: 'Plain' });
+    for (const bad of [{ supports: 'other' }, { supports: 'eb', supportItems: 'x' }, { supports: 'eb', languageLevels: 'fluent' }]) assert.equal((await call(S.admin, 'POST', '/library', { ...base, ...bad })).status, 400);
+    for (const [query, total] of [['supports=eb', 2], ['supports=sped', 2], ['supports=eb,sped', 3], ['supports=eb&languageLevel=beginning', 2], ['supports=eb&languageLevel=advanced', 1], ['supports=sped&supportItem=accommodations', 1], ['supports=intervention', 0], ['', 4]]) {
+      assert.equal((await ok(S.tA, 'GET', `/library?${query}`)).meta.total, total, query);
+    }
+    const facets = (await ok(S.tA, 'GET', '/library/facets?grade=3&subject=math')).data;
+    assert.deepEqual([facets.supportTotal, facets.supports], [3, { eb: 2, sped: 2, differentiation: 0, intervention: 0 }]);
+    assert.equal((await ok(S.sA, 'GET', '/library?supports=eb,sped')).meta.total, 1, 'students see only what was meant for them');
+    await ok(S.tA, 'PUT', `/library/${stems._id}/save`);
+    assert.equal((await ok(S.tA, 'GET', '/library/saved?supports=eb,sped,differentiation,intervention')).meta.total, 1);
+    const cleared = (await ok(S.admin, 'PATCH', `/library/${stems._id}`, { supports: '' })).data;
+    assert.deepEqual([cleared.supports, cleared.supportItems, cleared.languageLevels], [[], [], []]);
+    assert.equal((await ok(S.admin, 'PATCH', `/library/${sped._id}`, { title: 'Time' })).data.supports[0], 'sped', 'an edit that does not mention supports keeps them');
+  });
+
   test('library upload accepts PowerPoint, and still refuses programs', () => {
     const { libraryFileAllowed, attachmentAllowed } = require('../../src/middlewares/attachmentUpload.middleware');
     const slides = { originalname: 'Lesson.PPTX', mimetype: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };

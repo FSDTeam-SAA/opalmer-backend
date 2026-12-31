@@ -1,12 +1,12 @@
-title,description,grades,subject,topic,framework,standard,objective,type,exemplar_type,language,audience,url,provider,license,body,questions,exemplar,featured
-Counting to 10,Count small groups and compare them.,PK;K,Math,Counting,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"How many fingers are on one hand? | 4 | 5 | 6 | B
+title,description,grades,subject,topic,framework,standard,objective,type,exemplar_type,supports,support_items,language_levels,language,audience,url,provider,license,body,questions,exemplar,featured
+Counting to 10,Count small groups and compare them.,PK;K,Math,Counting,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"How many fingers are on one hand? | 4 | 5 | 6 | B
 What number comes after 7? | 6 | 9 | 8 | C
 Which is more, 3 apples or 6 apples? | 3 apples | 6 apples | B",,no
-Adding and subtracting within 20,Quick practice with sums and differences.,1;2,Math,Addition and subtraction,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"8 + 5 = ? | 12 | 13 | 14 | B
+Adding and subtracting within 20,Quick practice with sums and differences.,1;2,Math,Addition and subtraction,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"8 + 5 = ? | 12 | 13 | 14 | B
 15 - 7 = ? | 8 | 9 | 7 | A
 Mia has 9 stickers. She gets 6 more. How many now? | 14 | 16 | 15 | C
 How can you check that 13 - 5 = 8? | Add 8 + 5. If the sum is 13, the answer is right.",,no
-Adding fractions with the same denominator,A short explanation followed by practice.,4;5,Math,Fractions,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","The bottom number of a fraction tells how many equal pieces make one whole. The top number tells how many pieces you have.
+Adding fractions with the same denominator,A short explanation followed by practice.,4;5,Math,Fractions,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","The bottom number of a fraction tells how many equal pieces make one whole. The top number tells how many pieces you have.
 
 When two fractions have the same bottom number, their pieces are the same size, so you only add the top numbers.
 
@@ -14,30 +14,30 @@ Example: 2/7 + 3/7 = 5/7","1/5 + 2/5 = ? | 3/10 | 3/5 | 2/25 | B
 3/8 + 4/8 = ? | 7/8 | 7/16 | 12/8 | A
 2/6 + 1/6 = ? Choose the simplest form. | 3/12 | 1/2 | 1/3 | B
 Why does the bottom number stay the same? | The bottom number is the size of each piece. Adding pieces of the same size does not change their size.",,yes
-Exemplar: explaining a fraction answer,A model of a complete written math answer.,4;5,Math,Fractions,,,Students will be able to add fractions with the same denominator and explain in writing why the answer makes sense.,exemplar,Teacher,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Question: Lena drank 1/4 of a bottle of water in the morning and 2/4 in the afternoon. How much of the bottle did she drink? Explain how you know.,,"Lena drank 3/4 of the bottle. Both fractions are fourths, so the pieces are the same size and I can add the top numbers: 1 + 2 = 3. The pieces are still fourths, so the answer is 3/4. This makes sense because 3/4 is less than one whole bottle.
+Exemplar: explaining a fraction answer,A model of a complete written math answer.,4;5,Math,Fractions,,,Students will be able to add fractions with the same denominator and explain in writing why the answer makes sense.,exemplar,Teacher,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Question: Lena drank 1/4 of a bottle of water in the morning and 2/4 in the afternoon. How much of the bottle did she drink? Explain how you know.,,"Lena drank 3/4 of the bottle. Both fractions are fourths, so the pieces are the same size and I can add the top numbers: 1 + 2 = 3. The pieces are still fourths, so the answer is 3/4. This makes sense because 3/4 is less than one whole bottle.
 
 Why this is strong work: it answers the question in a full sentence, shows the calculation, explains why it works, and checks that the answer is reasonable.",no
-Ratios and percents,"Practice with ratios, unit rates and percents.",6;7,Math,Ratios and percents,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Which ratio is equal to 2:3? | 4:9 | 6:9 | 3:2 | B
+Ratios and percents,"Practice with ratios, unit rates and percents.",6;7,Math,Ratios and percents,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Which ratio is equal to 2:3? | 4:9 | 6:9 | 3:2 | B
 What is 25% of 80? | 20 | 25 | 40 | A
 A car goes 180 miles in 3 hours. What is the unit rate? | 90 miles per hour | 60 miles per hour | 54 miles per hour | B
 A $40 jacket is 10% off. What is the sale price? | $30 | $39 | $36 | C",,no
-Solving linear equations,Solve equations with one unknown and check the answer.,8;9,Math,Linear equations,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Solve: 3x + 4 = 19 | x = 5 | x = 7 | x = 15 | A
+Solving linear equations,Solve equations with one unknown and check the answer.,8;9,Math,Linear equations,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Solve: 3x + 4 = 19 | x = 5 | x = 7 | x = 15 | A
 Solve: 2(x - 3) = 10 | x = 5 | x = 8 | x = 13 | B
 What is the slope of y = -2x + 7? | 7 | 2 | -2 | C
 How do you check a solution? | Put the value back into the original equation. Both sides must be equal.",,no
-Quadratic equations review,"Factor, solve and interpret quadratics.",10;11;12,Math,Quadratic equations,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Factor: x^2 + 5x + 6 | (x + 2)(x + 3) | (x + 1)(x + 6) | (x - 2)(x - 3) | A
+Quadratic equations review,"Factor, solve and interpret quadratics.",10;11;12,Math,Quadratic equations,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Factor: x^2 + 5x + 6 | (x + 2)(x + 3) | (x + 1)(x + 6) | (x - 2)(x - 3) | A
 The solutions of x^2 - 9 = 0 are | 9 and -9 | 3 only | 3 and -3 | C
 How many real solutions does x^2 + 4 = 0 have? | 0 | 1 | 2 | A
 What does the vertex of a parabola show? | Its lowest point if it opens up, or its highest point if it opens down.",,no
-Our five senses,Learn which body part goes with each sense.,PK;K;1,Science,Five senses,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"What do we use to hear? | Eyes | Ears | Nose | B
+Our five senses,Learn which body part goes with each sense.,PK;K;1,Science,Five senses,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"What do we use to hear? | Eyes | Ears | Nose | B
 What do we use to smell? | Nose | Tongue | Hands | A
 What do we use to taste? | Ears | Skin | Tongue | C",,no
-How a plant grows,A short passage with questions.,2;3,Science,Plants,,,,passage,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","A plant begins as a seed. When the seed gets water and warmth, a tiny root pushes down into the soil. Then a small stem grows up toward the light.
+How a plant grows,A short passage with questions.,2;3,Science,Plants,,,,passage,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","A plant begins as a seed. When the seed gets water and warmth, a tiny root pushes down into the soil. Then a small stem grows up toward the light.
 
 Roots hold the plant in place and take in water. The stem carries the water up to the leaves. The leaves use sunlight, water and air to make food for the plant. With enough food, the plant grows bigger. Many plants make flowers, and the flowers make new seeds. Then it can all begin again.","What part takes in water from the soil? | Leaves | Roots | Flowers | B
 What do leaves need to make food? | Sunlight | Sand | Darkness | A
 What would happen to a plant kept in a dark closet? Explain. | It would grow weak and could die, because leaves need light to make food.",,no
-The water cycle,Read how water moves around the Earth.,4;5,Science,Water cycle,,,,passage,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","The water you drink today may once have been in an ocean, a cloud or a glacier. Water is always moving in the water cycle.
+The water cycle,Read how water moves around the Earth.,4;5,Science,Water cycle,,,,passage,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","The water you drink today may once have been in an ocean, a cloud or a glacier. Water is always moving in the water cycle.
 
 The Sun warms water in oceans, lakes and rivers. Some of it evaporates: it changes from a liquid into a gas called water vapor and rises into the air.
 
@@ -47,28 +47,28 @@ Some of that water runs over the land into rivers and back to the sea. Some soak
 Clouds form when water vapor | cools and condenses | heats up | freezes in the ground | A
 Which is an example of precipitation? | A puddle drying | Snow falling | Steam from a pot | B
 Why is it called a cycle? | The steps repeat again and again, and the same water is used over and over.",,no
-Cells: the building blocks of life,Practice on cell parts and what they do.,6;7;8,Science,Cells,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Which part holds most of the DNA in an animal cell? | Cell membrane | Nucleus | Cytoplasm | B
+Cells: the building blocks of life,Practice on cell parts and what they do.,6;7;8,Science,Cells,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Which part holds most of the DNA in an animal cell? | Cell membrane | Nucleus | Cytoplasm | B
 Which part is found in plant cells but not animal cells? | Cell wall | Nucleus | Mitochondria | A
 What do mitochondria do? | Store water | Release energy from food | Make sunlight | B
 What does the cell membrane do? | It controls what enters and leaves the cell.",,no
-"Exemplar: claim, evidence and reasoning",A model of a strong science explanation.,6;7;8,Science,Scientific writing,,,"Students will be able to write a science explanation with a claim, evidence and reasoning.",exemplar,Teacher,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Question: A student grew one bean plant by a window and an identical one in a dark cupboard. After two weeks the window plant was green and sturdy. The cupboard plant was pale and weak. Do bean plants need light to grow well?,,"Claim: Bean plants need light to grow well.
+"Exemplar: claim, evidence and reasoning",A model of a strong science explanation.,6;7;8,Science,Scientific writing,,,"Students will be able to write a science explanation with a claim, evidence and reasoning.",exemplar,Teacher,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Question: A student grew one bean plant by a window and an identical one in a dark cupboard. After two weeks the window plant was green and sturdy. The cupboard plant was pale and weak. Do bean plants need light to grow well?,,"Claim: Bean plants need light to grow well.
 
 Evidence: After two weeks the plant by the window was green and sturdy, but the plant in the dark cupboard was pale and weak.
 
 Reasoning: Plants use light to make their own food by photosynthesis. Without light, the cupboard plant could not make enough food to grow strong. Because the plants were identical apart from where they stood, light is a likely cause. Testing more plants, and keeping both at the same temperature, would make the evidence stronger.
 
 Why this is strong work: the claim answers the question, the evidence comes from the observation, and the reasoning uses a science idea and names the limits of the test.",no
-Forces and motion,Practice with Newton's laws.,9;10;11;12,Science,Forces and motion,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"A 2 kg object accelerates at 3 m/s^2. What net force acts on it? | 1.5 N | 5 N | 6 N | C
+Forces and motion,Practice with Newton's laws.,9;10;11;12,Science,Forces and motion,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"A 2 kg object accelerates at 3 m/s^2. What net force acts on it? | 1.5 N | 5 N | 6 N | C
 An object moves at constant velocity. The net force on it is | zero | increasing | equal to its weight | A
 You push a wall with 50 N. The wall pushes back with | 0 N | 50 N | 100 N | B
 Why do passengers lean forward when a bus stops suddenly? | Their bodies keep moving forward because of inertia until a force slows them.",,no
-Community helpers,Who helps in our neighborhood?,PK;K;1,Social Studies,Community,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Who puts out fires? | Firefighter | Baker | Farmer | A
+Community helpers,Who helps in our neighborhood?,PK;K;1,Social Studies,Community,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Who puts out fires? | Firefighter | Baker | Farmer | A
 Who brings letters and packages? | Doctor | Mail carrier | Pilot | B
 Tell about someone who helps you. What do they do? | Answers will vary. A good answer names a person and says how they help.",,no
-Reading a map,"Directions, symbols and scale.",2;3,Social Studies,Maps,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Which direction is opposite north? | East | West | South | C
+Reading a map,"Directions, symbols and scale.",2;3,Social Studies,Maps,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Which direction is opposite north? | East | West | South | C
 What does a map key explain? | Symbols | The weather | The date | A
 The sun rises in the | west | east | north | B",,no
-The three branches of government,A passage on how power is shared.,4;5;6,Social Studies,US government,,,,passage,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","The United States Constitution divides the national government into three branches.
+The three branches of government,A passage on how power is shared.,4;5;6,Social Studies,US government,,,,passage,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","The United States Constitution divides the national government into three branches.
 
 The legislative branch is Congress. It is made up of the Senate and the House of Representatives, and it makes laws. The executive branch is led by the President. It carries out the laws. The judicial branch is made up of the Supreme Court and other federal courts. It decides what laws mean and whether they follow the Constitution.
 
@@ -76,17 +76,17 @@ Each branch can limit the others. The President can veto a bill. Congress can pa
 Who leads the executive branch? | The Chief Justice | The President | The Speaker of the House | B
 What is a veto? | A new tax | A court decision | A refusal to sign a bill into law | C
 Why is power divided? | So that no one person or group has too much power. Each branch can check the others.",,yes
-Supply and demand,Basic economics practice.,7;8;9,Social Studies,Economics,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"When the price of a product rises, buyers usually want | less of it | more of it | the same amount | A
+Supply and demand,Basic economics practice.,7;8;9,Social Studies,Economics,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"When the price of a product rises, buyers usually want | less of it | more of it | the same amount | A
 A frost destroys many oranges. The price of oranges will probably | fall | rise | not change | B
 What is scarcity? | There is not enough of something to meet everyone's wants.",,no
-Primary and secondary sources,Decide what kind of source you are using.,8;9;10;11;12,Social Studies,Historical thinking,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"A soldier's letter written during a war is a | primary source | secondary source | A
+Primary and secondary sources,Decide what kind of source you are using.,8;9;10;11;12,Social Studies,Historical thinking,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"A soldier's letter written during a war is a | primary source | secondary source | A
 A textbook chapter about that war is a | primary source | secondary source | B
 A photograph taken at an event is a | primary source | secondary source | A
 What should you ask about any source? | Who made it, when, for whom and why, and whether other sources agree.",,no
-Rhyming words,Find words that sound the same at the end.,PK;K;1,ELA/Reading,Phonics,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Which word rhymes with cat? | dog | hat | sun | B
+Rhyming words,Find words that sound the same at the end.,PK;K;1,ELA/Reading,Phonics,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"Which word rhymes with cat? | dog | hat | sun | B
 Which word rhymes with bed? | red | bus | pig | A
 Which word does not rhyme with top? | hop | mop | cup | C",,no
-Reading passage: The Lost Mitten,A short story with questions.,2;3,ELA/Reading,Reading comprehension,,,,passage,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","Omar looked in his pocket. One mitten was there. The other was gone!
+Reading passage: The Lost Mitten,A short story with questions.,2;3,ELA/Reading,Reading comprehension,,,,passage,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","Omar looked in his pocket. One mitten was there. The other was gone!
 
 ""Grandma made those,"" he said. His stomach felt tight.
 
@@ -95,24 +95,24 @@ Omar walked back the way he had come. He looked by the bus stop. He looked under
 Omar smiled. On the ground beside the bush lay a yellow scarf. He hung it on the gate and made a sign: ""Is this yours?""","Where did Omar find his mitten? | On the bus | On the bush | At home | B
 How did Omar feel at the start? | Worried | Proud | Sleepy | A
 Why did Omar make a sign? What does this tell you about him? | He wanted to help the owner of the scarf. It shows he is kind.",,no
-Main idea and details,Read a paragraph and find what it is mostly about.,4;5,ELA/Reading,Main idea,,,,passage,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","A honeybee hive is a busy place where every bee has a part to play. The queen lays eggs. Young worker bees clean the hive and feed the larvae. Older workers guard the entrance or fly out to gather nectar and pollen. When a worker finds good flowers, she returns and dances to show the others where to go. No bee could survive for long alone, but together they keep the hive alive.","What is the main idea? | Honeybees live in boxes | Honeybees work together to keep the hive alive | Drones do not sting | B
+Main idea and details,Read a paragraph and find what it is mostly about.,4;5,ELA/Reading,Main idea,,,,passage,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","A honeybee hive is a busy place where every bee has a part to play. The queen lays eggs. Young worker bees clean the hive and feed the larvae. Older workers guard the entrance or fly out to gather nectar and pollen. When a worker finds good flowers, she returns and dances to show the others where to go. No bee could survive for long alone, but together they keep the hive alive.","What is the main idea? | Honeybees live in boxes | Honeybees work together to keep the hive alive | Drones do not sting | B
 Which detail supports the main idea? | Workers have different jobs | Some people fear bees | Honey is sweet | A
 Write the main idea in your own words. | Bees in a hive share the work so the whole hive can live.",,no
-Exemplar: opinion paragraph,A model paragraph with notes on why it works.,4;5;6,ELA/Reading,Opinion writing,,,Students will be able to write an opinion paragraph that gives reasons and answers the other side.,exemplar,Teacher,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Prompt: Should schools have a longer lunch? Write a paragraph that gives your opinion and supports it with reasons.,,"Our school should have a longer lunch. First, many students wait in line for ten minutes, so they have little time left to eat. When students are still hungry, it is harder to pay attention in class. Second, lunch is one of the few times we can talk with friends from other classes. Some people say a longer lunch would make the school day longer. However, five extra minutes would be a small change with a big benefit. For these reasons, a longer lunch would help students learn and feel better.
+Exemplar: opinion paragraph,A model paragraph with notes on why it works.,4;5;6,ELA/Reading,Opinion writing,,,Students will be able to write an opinion paragraph that gives reasons and answers the other side.,exemplar,Teacher,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Prompt: Should schools have a longer lunch? Write a paragraph that gives your opinion and supports it with reasons.,,"Our school should have a longer lunch. First, many students wait in line for ten minutes, so they have little time left to eat. When students are still hungry, it is harder to pay attention in class. Second, lunch is one of the few times we can talk with friends from other classes. Some people say a longer lunch would make the school day longer. However, five extra minutes would be a small change with a big benefit. For these reasons, a longer lunch would help students learn and feel better.
 
 Why this is strong work: it states the opinion first, gives two reasons with explanations, answers the other side, and ends by restating the opinion.",no
-"Theme, inference and evidence",Practice for middle school readers.,6;7;8,ELA/Reading,Literary analysis,,,,passage,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","With one lap left, Tess was in front. She could hear her own breath and, behind it, the footsteps of the runner from Eastside. Then the footsteps stopped. Someone gasped.
+"Theme, inference and evidence",Practice for middle school readers.,6;7;8,ELA/Reading,Literary analysis,,,,passage,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app","With one lap left, Tess was in front. She could hear her own breath and, behind it, the footsteps of the runner from Eastside. Then the footsteps stopped. Someone gasped.
 
 The crowd shouted at Tess to go. The finish line was close enough to touch, or so it seemed. She turned around.
 
 The other girl was sitting on the track, holding her ankle. Tess held out a hand. They crossed the line last, together, and nobody remembered afterward who had come first.","What can you infer about Tess? | She does not care about the race | She values helping over winning | She is not a good runner | B
 Which detail best supports that inference? | ""Tess was in front"" | ""The crowd shouted"" | ""She turned around"" | C
 State a theme of the story. | Helping someone can matter more than winning.",,no
-"Rhetorical appeals: ethos, pathos, logos",Identify how writers persuade.,9;10;11;12,ELA/Reading,Rhetoric,,,,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"""As a doctor for thirty years, I recommend this."" This is mainly | ethos | pathos | logos | A
+"Rhetorical appeals: ethos, pathos, logos",Identify how writers persuade.,9;10;11;12,ELA/Reading,Rhetoric,,,,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"""As a doctor for thirty years, I recommend this."" This is mainly | ethos | pathos | logos | A
 ""Nine of ten tests showed the same result."" This is mainly | ethos | pathos | logos | C
 ""Imagine a child going to bed hungry tonight."" This is mainly | ethos | pathos | logos | B
 Why might a writer use all three? | Different readers are persuaded by trust, feelings or facts, and together they make a fuller argument.",,no
-Parent guide: helping with math at home,Simple ways to help without giving the answer.,K;1;2;3;4;5,Math,Helping at home,,,,guide,,en,parent;teacher,,AchieverPlus,"Original, written for this app","You do not need to be good at math to help.
+Parent guide: helping with math at home,Simple ways to help without giving the answer.,K;1;2;3;4;5,Math,Helping at home,,,,guide,,,,,en,parent;teacher,,AchieverPlus,"Original, written for this app","You do not need to be good at math to help.
 
 1. Ask your child to explain the question in their own words.
 2. Ask, ""What do you already know? What are you trying to find?""
@@ -120,40 +120,40 @@ Parent guide: helping with math at home,Simple ways to help without giving the a
 4. If the answer is wrong, ask, ""How did you get that?"" instead of correcting it.
 5. Praise effort and careful thinking.
 6. If your child is stuck for more than ten minutes, stop and send the teacher a message.",,,no
-Parent guide: reading together,Ten minutes a day that make a difference.,PK;K;1;2;3,ELA/Reading,Helping at home,,,,guide,,en,parent;teacher,,AchieverPlus,"Original, written for this app","Read together for ten minutes a day, in any language you like. Reading in your home language helps too.
+Parent guide: reading together,Ten minutes a day that make a difference.,PK;K;1;2;3,ELA/Reading,Helping at home,,,,guide,,,,,en,parent;teacher,,AchieverPlus,"Original, written for this app","Read together for ten minutes a day, in any language you like. Reading in your home language helps too.
 
 Before: look at the cover and guess what will happen.
 During: stop now and then and ask, ""What do you think will happen next?""
 After: ask your child to tell the story back to you.
 
 If your child misses a word, wait a moment before you help. Reading the same book many times is good practice.",,,no
-Guía para padres: leer juntos,Diez minutos al día que marcan la diferencia.,PK;K;1;2;3,ELA/Reading,Helping at home,,,,guide,,es,parent;teacher,,AchieverPlus,"Original, written for this app","Lean juntos diez minutos al día, en el idioma que prefieran. Leer en el idioma de su hogar también ayuda.
+Guía para padres: leer juntos,Diez minutos al día que marcan la diferencia.,PK;K;1;2;3,ELA/Reading,Helping at home,,,,guide,,,,,es,parent;teacher,,AchieverPlus,"Original, written for this app","Lean juntos diez minutos al día, en el idioma que prefieran. Leer en el idioma de su hogar también ayuda.
 
 Antes: miren la portada e imaginen qué va a pasar.
 Durante: hagan una pausa de vez en cuando y pregunte: ""¿Qué crees que pasará ahora?""
 Después: pida a su hijo o hija que le cuente la historia.
 
 Si no reconoce una palabra, espere un momento antes de ayudar. Leer el mismo libro muchas veces es una buena práctica.",,,no
-Parent guide: preparing for a test,"Calm, simple preparation in the week before.",3;4;5;6;7;8,ELA/Reading,Study skills,,,,guide,,en,parent;teacher,,AchieverPlus,"Original, written for this app","A few short sessions work better than one long one.
+Parent guide: preparing for a test,"Calm, simple preparation in the week before.",3;4;5;6;7;8,ELA/Reading,Study skills,,,,guide,,,,,en,parent;teacher,,AchieverPlus,"Original, written for this app","A few short sessions work better than one long one.
 
 - Three or four days before: ask what the test covers and look at old work together.
 - Each day: practice for 15 to 20 minutes. Let your child explain ideas to you out loud.
 - The night before: pack the bag, stop early and sleep.
 - In the morning: eat something and arrive on time.
 - Afterward: ask what went well before you ask about the score.",,,no
-Video: adding fractions with unlike denominators,A step-by-step worked example.,5;6,Math,Fractions,,,,video,,en,student;parent;teacher,https://www.youtube.com/watch?v=2s4vTkBD4tQ,Khan Academy India,Link only. The material belongs to the provider.,,,,no
-Video: how power is divided in the US government,The three branches in under four minutes.,6;7;8;9,Social Studies,US government,,,,video,,en,student;parent;teacher,https://www.youtube.com/watch?v=HuFR5XBYLfU,TED-Ed,Link only. The material belongs to the provider.,,,,no
-Build a Fraction,Drag pieces to build and compare fractions.,3;4;5;6,Math,Fractions,,,,activity,,en,student;parent;teacher,https://phet.colorado.edu/en/simulations/build-a-fraction,"PhET, University of Colorado Boulder",Link only. The material belongs to the provider.,,,,no
-Make a Ten,Practice adding by making tens.,1;2,Math,Addition and subtraction,,,,game,,en,student;parent;teacher,https://phet.colorado.edu/en/simulations/make-a-ten,"PhET, University of Colorado Boulder",Link only. The material belongs to the provider.,,,,no
-Graphing Lines,Explore slope and intercept on a graph.,8;9;10,Math,Linear equations,,,,activity,,en,student;parent;teacher,https://phet.colorado.edu/en/simulations/graphing-lines,"PhET, University of Colorado Boulder",Link only. The material belongs to the provider.,,,,no
-Circuit Construction Kit,Build working electric circuits.,6;7;8;9;10;11;12,Science,Electricity,,,,activity,,en,student;parent;teacher,https://phet.colorado.edu/en/simulations/circuit-construction-kit-dc,"PhET, University of Colorado Boulder",Link only. The material belongs to the provider.,,,,no
-NASA Space Place games,Short games about Earth and space.,2;3;4;5;6,Science,Space,,,,game,,en,student;parent;teacher,https://spaceplace.nasa.gov/menu/play/,NASA,Link only. The material belongs to the provider.,,,,no
-Algebra lessons,Free lessons and exercises.,8;9;10;11,Math,Algebra,,,,tutorial,,en,student;parent;teacher,https://www.khanacademy.org/math/algebra,Khan Academy,Link only. The material belongs to the provider.,,,,no
-The Constitution of the United States,Images and text of the original document.,5;6;7;8;9;10;11;12,Social Studies,US government,,,,link,,en,student;parent;teacher,https://www.archives.gov/founding-docs/constitution,US National Archives,Link only. The material belongs to the provider.,,,,no
-Ben's Guide to the US Government,"How government works, by learning level.",PK;K;1;2;3;4;5;6;7;8,Social Studies,US government,,,,link,,en,student;parent;teacher,https://bensguide.gpo.gov/,US Government Publishing Office,Link only. The material belongs to the provider.,,,,no
-Alice's Adventures in Wonderland,"The full book, free to read.",5;6;7;8,ELA/Reading,Classic literature,,,,link,,en,student;parent;teacher,https://www.gutenberg.org/ebooks/11,Project Gutenberg,Link only. The material belongs to the provider.,,,,no
-Aesop's Fables,A free collection of short fables.,2;3;4;5,ELA/Reading,Fables,,,,link,,en,student;parent;teacher,https://www.gutenberg.org/ebooks/21,Project Gutenberg,Link only. The material belongs to the provider.,,,,no
-Ratios: a complete model answer,"What a full, correct response looks like.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Teacher,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"The ratio of red to blue is 2 : 3.
+Video: adding fractions with unlike denominators,A step-by-step worked example.,5;6,Math,Fractions,,,,video,,,,,en,student;parent;teacher,https://www.youtube.com/watch?v=2s4vTkBD4tQ,Khan Academy India,Link only. The material belongs to the provider.,,,,no
+Video: how power is divided in the US government,The three branches in under four minutes.,6;7;8;9,Social Studies,US government,,,,video,,,,,en,student;parent;teacher,https://www.youtube.com/watch?v=HuFR5XBYLfU,TED-Ed,Link only. The material belongs to the provider.,,,,no
+Build a Fraction,Drag pieces to build and compare fractions.,3;4;5;6,Math,Fractions,,,,activity,,,,,en,student;parent;teacher,https://phet.colorado.edu/en/simulations/build-a-fraction,"PhET, University of Colorado Boulder",Link only. The material belongs to the provider.,,,,no
+Make a Ten,Practice adding by making tens.,1;2,Math,Addition and subtraction,,,,game,,,,,en,student;parent;teacher,https://phet.colorado.edu/en/simulations/make-a-ten,"PhET, University of Colorado Boulder",Link only. The material belongs to the provider.,,,,no
+Graphing Lines,Explore slope and intercept on a graph.,8;9;10,Math,Linear equations,,,,activity,,,,,en,student;parent;teacher,https://phet.colorado.edu/en/simulations/graphing-lines,"PhET, University of Colorado Boulder",Link only. The material belongs to the provider.,,,,no
+Circuit Construction Kit,Build working electric circuits.,6;7;8;9;10;11;12,Science,Electricity,,,,activity,,,,,en,student;parent;teacher,https://phet.colorado.edu/en/simulations/circuit-construction-kit-dc,"PhET, University of Colorado Boulder",Link only. The material belongs to the provider.,,,,no
+NASA Space Place games,Short games about Earth and space.,2;3;4;5;6,Science,Space,,,,game,,,,,en,student;parent;teacher,https://spaceplace.nasa.gov/menu/play/,NASA,Link only. The material belongs to the provider.,,,,no
+Algebra lessons,Free lessons and exercises.,8;9;10;11,Math,Algebra,,,,tutorial,,,,,en,student;parent;teacher,https://www.khanacademy.org/math/algebra,Khan Academy,Link only. The material belongs to the provider.,,,,no
+The Constitution of the United States,Images and text of the original document.,5;6;7;8;9;10;11;12,Social Studies,US government,,,,link,,,,,en,student;parent;teacher,https://www.archives.gov/founding-docs/constitution,US National Archives,Link only. The material belongs to the provider.,,,,no
+Ben's Guide to the US Government,"How government works, by learning level.",PK;K;1;2;3;4;5;6;7;8,Social Studies,US government,,,,link,,,,,en,student;parent;teacher,https://bensguide.gpo.gov/,US Government Publishing Office,Link only. The material belongs to the provider.,,,,no
+Alice's Adventures in Wonderland,"The full book, free to read.",5;6;7;8,ELA/Reading,Classic literature,,,,link,,,,,en,student;parent;teacher,https://www.gutenberg.org/ebooks/11,Project Gutenberg,Link only. The material belongs to the provider.,,,,no
+Aesop's Fables,A free collection of short fables.,2;3;4;5,ELA/Reading,Fables,,,,link,,,,,en,student;parent;teacher,https://www.gutenberg.org/ebooks/21,Project Gutenberg,Link only. The material belongs to the provider.,,,,no
+Ratios: a complete model answer,"What a full, correct response looks like.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Teacher,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"The ratio of red to blue is 2 : 3.
 
 The club uses 6 cups of red. Since 2 x 3 = 6, the recipe is made 3 times.
 
@@ -162,7 +162,7 @@ I multiply the blue by the same number: 3 x 3 = 9.
 The club needs 9 cups of blue paint.
 
 Check: 6 : 9 simplifies to 2 : 3, so the color stays the same.",no
-Ratios: solve it step by step,"Each step in order, with the reason for it.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Step-by-Step,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"Step 1. Write the ratio in words and numbers. Red : blue = 2 : 3.
+Ratios: solve it step by step,"Each step in order, with the reason for it.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Step-by-Step,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"Step 1. Write the ratio in words and numbers. Red : blue = 2 : 3.
 
 Step 2. Write what you know and what you need. Red is 6. Blue is unknown.
 
@@ -173,7 +173,7 @@ Step 4. Use the same scale factor on blue. 3 x 3 = 9.
 Step 5. Answer with units. The club needs 9 cups of blue.
 
 Step 6. Check. 6 : 9 divided by 3 is 2 : 3.",no
-Ratios: model answer with notes,"The same answer, with notes on why each part works.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Annotated,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"""The ratio of red to blue is 2 : 3.""
+Ratios: model answer with notes,"The same answer, with notes on why each part works.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Annotated,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"""The ratio of red to blue is 2 : 3.""
 Note: The words come before the numbers, so the order is clear. 3 : 2 would describe a different color.
 
 ""Since 2 x 3 = 6, the recipe is made 3 times.""
@@ -187,8 +187,8 @@ Note: The answer is a sentence with units, so it answers the question.
 
 ""6 : 9 simplifies to 2 : 3.""
 Note: The check proves the two ratios are equivalent.",no
-Ratios: video introduction,A short lesson on what a ratio means.,6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Video,en,student;parent;teacher,https://www.youtube.com/watch?v=bIKmw0aTmYc,Khan Academy,Public YouTube video,,,,no
-Ratios: sample responses at four levels,"Sample answers written for this app, not real student work.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Student,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"These samples were written for teaching. They are not from real students.
+Ratios: video introduction,A short lesson on what a ratio means.,6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Video,,,,en,student;parent;teacher,https://www.youtube.com/watch?v=bIKmw0aTmYc,Khan Academy,Public YouTube video,,,,no
+Ratios: sample responses at four levels,"Sample answers written for this app, not real student work.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Student,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"These samples were written for teaching. They are not from real students.
 
 Exceeds: ""The ratio is 2 : 3. 6 is 3 times 2, so blue is 3 x 3 = 9 cups. For any amount of red I can multiply by 1.5, because 3 / 2 = 1.5.""
 Why: correct, explained, and it finds a rule for every amount.
@@ -201,7 +201,7 @@ Why: correct ratio, but there is no explanation or units.
 
 Below: ""6 is 4 more than 2, so blue is 3 + 4 = 7.""
 Why: it adds the same amount instead of multiplying.",no
-Ratios: find and fix the mistake,"Common mistakes, why they happen and how to correct them.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Error Analysis,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"Mistake 1: ""6 is 4 more than 2, so I add 4 to 3. The answer is 7.""
+Ratios: find and fix the mistake,"Common mistakes, why they happen and how to correct them.",6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,exemplar,Error Analysis,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",Task: A paint club makes purple paint with 2 cups of red for every 3 cups of blue. How many cups of blue are needed for 6 cups of red?,,"Mistake 1: ""6 is 4 more than 2, so I add 4 to 3. The answer is 7.""
 What went wrong: adding the same amount does not keep the ratio. 6 : 7 is not the same color as 2 : 3.
 Correction: multiply both parts by 3 to get 6 : 9.
 
@@ -210,7 +210,120 @@ What went wrong: the ratio was turned around. There is more blue than red in the
 Correction: blue is 3 / 2 of red, and 3 / 2 of 6 is 9.
 
 Ask yourself: Did I multiply both parts by the same number? Which part should be larger?",no
-Ratios and rates: practice,Try the same skill with new numbers.,6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,practice,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"A recipe uses 2 cups of rice for every 5 cups of water. How much water is needed for 8 cups of rice? | 11 cups | 16 cups | 20 cups | C
+Ratios and rates: practice,Try the same skill with new numbers.,6,Math,Ratios and Rates,TEKS,6.4(B),Students will be able to use ratios and rates to compare quantities and make predictions in real-world problems.,practice,,,,,en,student;parent;teacher,,AchieverPlus,"Original, written for this app",,"A recipe uses 2 cups of rice for every 5 cups of water. How much water is needed for 8 cups of rice? | 11 cups | 16 cups | 20 cups | C
 Pens cost $6 for 4. At the same rate, how much do 10 pens cost? | $12 | $15 | $24 | B
 Trail A is 3 miles in 60 minutes. Trail B is 4 miles in 100 minutes. Which walk was faster? | Trail A | Trail B | They were the same | A
 Why does adding the same number to both parts of a ratio change it? | The parts no longer grow by the same factor. For example 2 : 3 becomes 3 : 4, which is not equivalent.",,no
+Multiplication words: a picture word bank,Teach the words before the problem.,3,Math,Multiplication,,,,strategy,,eb,vocabulary;bilingual,,en,teacher,,AchieverPlus,"Original, written for this app","Use before a lesson on equal groups.
+
+equal groups / grupos iguales: groups with the same number in each. Draw 3 circles with 4 dots in each.
+times / por: how many groups of something. 3 times 4.
+product / producto: the answer when you multiply. 3 x 4 = 12, so 12 is the product.
+row / fila: things in a line from side to side.
+column / columna: things in a line from top to bottom.
+
+How to use it
+1. Say the word. Students repeat it.
+2. Point to the drawing. Students say what they see.
+3. Students draw their own example and label it in English and in their home language.
+4. Keep the word bank on the desk during practice.",,,no
+Sentence stems for explaining a math answer,Stems from one word to a full explanation.,2;3;4;5,Math,Mathematical communication,,,,strategy,,eb,sentence_stems;proficiency_scaffolds,pre_production;beginning;intermediate;high_intermediate;advanced,en,teacher,,AchieverPlus,"Original, written for this app","Choose the row that fits the student today, and move down when it becomes easy.
+
+Pre-production: point to the picture. ""Show me 3 groups.""
+Beginning: ""There are ___ groups."" ""The answer is ___.""
+Intermediate: ""I multiplied ___ by ___ because ___.""
+High intermediate: ""First I ___. Then I ___. The answer makes sense because ___.""
+Advanced: ""I agree with ___ because ___. Another way to solve it is ___.""
+
+Every student answers the same math question. Only the language support changes.",,,no
+Talk first: partner routine for math problems,Students say it before they write it.,2;3;4;5,Math,Mathematical communication,,,,activity,,eb,oral_language,beginning;intermediate,en,teacher,,AchieverPlus,"Original, written for this app","Time: 5 minutes.
+
+1. Show a picture of the problem without numbers. Ask: What do you see?
+2. Partner A talks for 30 seconds. Partner B listens and repeats one idea.
+3. Switch.
+4. Show the numbers. Partners say the question in their own words.
+5. Students write one sentence and solve.
+
+Beginning speakers may point, use one word or use their home language with a partner who shares it.",,,no
+Accommodation or modification? A planning guide,"The difference, with classroom examples.",K;1;2;3;4;5;6;7;8;9;10;11;12,Math,Planning supports,,,,strategy,,sped,accommodations;modifications,,en,teacher,,AchieverPlus,"Original, written for this app","An accommodation changes how a student works. The learning goal stays the same.
+A modification changes what the student is expected to learn.
+
+Accommodations: extra time, directions read aloud, larger print, fewer problems on each page, a quiet place, answers given by speaking.
+
+Modifications: numbers to 20 instead of 100, two choices instead of an open question, one step of a two-step problem.
+
+Before the lesson
+1. Read the plan for the student in your school system.
+2. Write the goal of the lesson.
+3. Choose the accommodations the plan lists.
+4. Use a modification only when the plan calls for one.
+
+Follow the student plan and your school team. This page does not replace them. Do not write student names or plan details in this app.",,,no
+Specially designed instruction: teaching word problems in small steps,An explicit routine with a measurable goal format.,3;4;5,Math,Word problems,,,,strategy,,sped,specially_designed_instruction;iep_goals,,en,teacher,,AchieverPlus,"Original, written for this app","The routine
+1. I do: read the problem aloud, draw it and think aloud.
+2. We do: solve one together. Ask what each number means.
+3. You do: the student solves one with the drawing already started.
+4. Check: the student explains the answer. Give feedback right away.
+
+A measurable goal says who, under what conditions, will do what, how well and by when. Format to use with your team:
+""Given ___ (support), the student will ___ (skill) with ___ (accuracy) in ___ of ___ tries by ___ (date).""
+
+Example without a real student: ""Given a picture model, the student will solve one-step multiplication word problems with 80% accuracy in 4 of 5 tries by the end of the term.""
+
+Goals are written by the student plan team, not by one teacher or by this app.",,,no
+"Tools that help students read, write and calculate",Assistive technology you can try today.,K;1;2;3;4;5;6;7;8;9;10;11;12,Math,Assistive technology,,,,strategy,,sped,assistive_technology,,en,teacher,,AchieverPlus,"Original, written for this app","Reading: turn on text to speech on the device, enlarge the text, use a reading ruler.
+Writing: speech to text, a word bank, a keyboard instead of a pencil, raised-line paper.
+Math: a number line, a multiplication chart, virtual counters, graph paper to line up digits.
+Focus: a visual timer, noise-reducing headphones, one task on the screen at a time.
+
+Try one tool for a week and note whether the student works more independently. Ask your school team about tools named in a student plan.",,,no
+"One goal, three ways in: equal groups",The same objective with three levels of support.,3,Math,Multiplication,,,,lesson_plan,,differentiation;eb;sped,scaffolding;multiple_approaches;flexible_grouping,,en,teacher,,AchieverPlus,"Original, written for this app","Goal for everyone: find the total of equal groups.
+
+Way 1, with objects: build 4 groups of 3 counters. Count, then write 4 x 3.
+Way 2, with a drawing: draw an array and label the rows and columns.
+Way 3, with numbers: solve 4 x 3 and write a story that matches.
+
+Grouping: start in mixed pairs so students hear each other. Then work with a small group that needs the same next step. Change the groups when the work shows it, not once a term.
+
+Take the support away one piece at a time: objects, then drawing, then numbers only.",,,no
+Checklist: is this assignment accessible?,Plan for every learner from the start.,K;1;2;3;4;5;6;7;8;9;10;11;12,Math,Lesson design,,,,strategy,,differentiation,universal_design;accessible_assignments,,en,teacher,,AchieverPlus,"Original, written for this app","Ways to take in the idea
+- Is there a picture, model or video as well as text?
+- Are new words explained?
+- Is the print large and clear, with space between the problems?
+
+Ways to show learning
+- Can students choose to write, draw, speak or build?
+- Are the directions short, one step on each line?
+
+Ways to stay engaged
+- Is there a choice of problem or partner?
+- Do students know what good work looks like?
+
+If you answer no to any line, change that part first. One change often helps the whole class.",,,no
+A six-week progress check,"Short checks, a simple table and a rule for what to do next.",K;1;2;3;4;5;6;7;8,Math,Progress monitoring,,,,strategy,,intervention,progress_monitoring;performance_tracking;instructional_adjustments,,en,teacher,,AchieverPlus,"Original, written for this app","1. Choose one skill, such as multiplication facts to 5.
+2. Give the same kind of 10-question check once a week.
+3. Record the number correct.
+
+Week | Correct of 10 | What I changed
+1 | |
+2 | |
+3 | |
+4 | |
+5 | |
+6 | |
+
+Rule for the next step
+- Three checks in a row at 8 or more: move to the next skill.
+- Going up slowly: keep the plan.
+- Three checks in a row with no growth: change one thing, such as group size, model or practice time.
+
+Keep the filled-in table in your school records, not in this library.",,,no
+Ten-minute support: skip counting to multiplication,A short small-group session with a quick check.,3,Math,Multiplication,,,,practice,,intervention,intervention_resources,,en,teacher,,AchieverPlus,"Original, written for this app","For students who still count every object.
+
+Minutes 1-3: skip count by 5 with claps, then by 2.
+Minutes 4-7: lay out 3 groups of 5. Skip count: 5, 10, 15. Write 3 x 5 = 15. Repeat with 4 groups of 2.
+Minutes 8-10: students do the questions below on their own.
+
+Repeat three times a week for two weeks, then check again.","3 groups of 5 make: | 8 | 15 | 35 | B
+4 x 2 = ? | 6 | 8 | 42 | B
+Show 2 x 5 with a drawing. How many altogether? | 2 groups of 5 make 10.",,no

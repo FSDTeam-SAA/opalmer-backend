@@ -1,5 +1,5 @@
 import { InferSchemaType, Schema, model } from 'mongoose';
-import { EXEMPLAR_KINDS, EXEMPLAR_LEVELS, LIBRARY_AUDIENCE, LIBRARY_FRAMEWORKS, LIBRARY_GRADES, LIBRARY_STATUS, LIBRARY_SUBJECTS, LIBRARY_TYPES, LIBRARY_VISIBILITY } from '../constants/library';
+import { EXEMPLAR_KINDS, EXEMPLAR_LEVELS, LANGUAGE_LEVELS, LIBRARY_AUDIENCE, LIBRARY_FRAMEWORKS, LIBRARY_GRADES, LIBRARY_STATUS, LIBRARY_SUBJECTS, LIBRARY_SUPPORTS, LIBRARY_TYPES, LIBRARY_VISIBILITY, SUPPORT_ITEMS } from '../constants/library';
 import { attachmentsField, linksField } from '../services/resourceContent.service';
 import { mediaCleanupPlugin } from '../utils/mediaCleanup.plugin';
 
@@ -25,6 +25,10 @@ const schema = new Schema({
   type: { type: String, enum: LIBRARY_TYPES, required: true },
   exemplarKind: { type: String, enum: ['', ...EXEMPLAR_KINDS], default: '' },
   exemplarLevel: { type: String, enum: ['', ...EXEMPLAR_LEVELS], default: '' },
+  // Sections of "Student Support & Differentiation" this belongs to.
+  supports: { type: [{ type: String, enum: LIBRARY_SUPPORTS }], default: [], index: true },
+  supportItems: { type: [{ type: String, enum: SUPPORT_ITEMS }], default: [] },
+  languageLevels: { type: [{ type: String, enum: LANGUAGE_LEVELS }], default: [] },
   // The exemplar this worksheet, rubric, lesson plan... goes with.
   relatedTo: { type: Schema.Types.ObjectId, ref: 'LibraryResource', default: null },
   language: { type: String, default: 'en' },

@@ -1,5 +1,5 @@
 import AppError from '../errors/AppError';
-import { EXEMPLAR_KINDS, EXEMPLAR_LEVELS, FRAMEWORK_SUBJECTS, LIBRARY_AUDIENCE, LIBRARY_FRAMEWORKS, LIBRARY_GRADES, LIBRARY_SUBJECTS, LIBRARY_TYPES, LIBRARY_VISIBILITY, libraryGrade, librarySubject } from '../constants/library';
+import { EXEMPLAR_KINDS, EXEMPLAR_LEVELS, FRAMEWORK_SUBJECTS, LANGUAGE_LEVELS, LIBRARY_AUDIENCE, LIBRARY_FRAMEWORKS, LIBRARY_GRADES, LIBRARY_SUBJECTS, LIBRARY_SUPPORTS, LIBRARY_TYPES, LIBRARY_VISIBILITY, SUPPORT_ITEMS, SUPPORT_SECTIONS, libraryGrade, librarySubject } from '../constants/library';
 import { isOfferedLanguage, normalizeLanguageCode } from '../constants/languages';
 import { optionalText, parseJsonField, parseLinks, requiredTitle } from './resourceContent.service';
 import { parseImportCsv } from './schoolImport.service';
@@ -68,6 +68,12 @@ const choice = <T extends string>(raw: unknown, allowed: readonly T[], message: 
   if (!allowed.includes(text as T)) throw new AppError(400, message);
   return text as T;
 };
+/** Several choices, in their usual order and without repeats. */
+export const choices = <T extends string>(raw: unknown, allowed: readonly T[], message: string): T[] => {
+  const found = listOf(raw).map((item) => choice(item, allowed, message));
+  return allowed.filter((item) => found.includes(item));
+};
+export const parseSupports = (raw: unknown) => choices(raw, LIBRARY_SUPPORTS, `Support section must be one of: ${LIBRARY_SUPPORTS.join(', ')}`);
 export const parseFramework = (raw: unknown) => choice(raw, LIBRARY_FRAMEWORKS, 'Framework must be TEKS, CCSS, NGSS or C3');
 export const parseSubject = (raw: any) => {
   const subject = LIBRARY_SUBJECTS.includes(raw) ? raw : librarySubject(raw);
@@ -90,9 +96,12 @@ export const settleResource = async (item: any): Promise<Record<string, any>> =>
   const exemplar = item.type === 'exemplar';
   const framework = item.framework ?? '', standard = standardCode(item.standard, framework);
   assertFramework(framework, item.subject);
+  const supports: string[] = item.supports ?? [];
   const exemplarKind = exemplar ? item.exemplarKind || 'teacher' : '';
   const out: Record<string, any> = {
     standard, exemplarKind, exemplarLevel: exemplarKind === 'student' ? item.exemplarLevel ?? '' : '',
+    supportItems: (item.supportItems ?? []).filter((name: string) => supports.some((section) => (SUPPORT_SECTIONS as Record<string, readonly string[]>)[section]?.includes(name))),
+    languageLevels: supports.includes('eb') ? item.languageLevels ?? [] : [],
     ...(exemplar ? { relatedTo: null } : {}),
   };
   // The objective comes from the verified list unless the author wrote their own.
@@ -119,6 +128,9 @@ export const libraryFields = (body: any, partial = false): Record<string, any> =
   if (body.framework !== undefined) out.framework = parseFramework(body.framework);
   if (body.exemplarKind !== undefined) out.exemplarKind = choice(body.exemplarKind, EXEMPLAR_KINDS, 'Exemplar type must be Teacher, Step-by-Step, Annotated, Video, Student or Error Analysis');
   if (body.exemplarLevel !== undefined) out.exemplarLevel = choice(body.exemplarLevel, EXEMPLAR_LEVELS, 'Level must be below, approaching, meets or exceeds');
+  if (body.supports !== undefined) out.supports = parseSupports(body.supports);
+  if (body.supportItems !== undefined) out.supportItems = choices(body.supportItems, SUPPORT_ITEMS, `Support type must be one of: ${SUPPORT_ITEMS.join(', ')}`);
+  if (body.languageLevels !== undefined) out.languageLevels = choices(body.languageLevels, LANGUAGE_LEVELS, `Language level must be one of: ${LANGUAGE_LEVELS.join(', ')}`);
   if (body.visibility !== undefined && body.visibility !== '') out.visibility = choice(body.visibility, LIBRARY_VISIBILITY, 'Share with private, school or everyone');
   if (body.language !== undefined && body.language !== '') {
     out.language = normalizeLanguageCode(body.language);
@@ -129,7 +141,7 @@ export const libraryFields = (body: any, partial = false): Record<string, any> =
     const audience = listOf(body.audience).map((item) => String(item).toLowerCase().replace(/s$/, ''));
     if (!audience.length || audience.some((item) => !LIBRARY_AUDIENCE.includes(item as any))) throw new AppError(400, 'Audience must be student, parent or teacher');
     out.audience = [...new Set(audience)];
-  }
+  } else if (!partial && out.supports?.length) out.audience = ['teacher']; // Teaching supports are for staff unless the author says otherwise.
   for (const [key, label, max] of [['description', 'Description', 2000], ['topic', 'Topic', 120], ['standard', 'Standard', 120], ['objective', 'Learning objective', 1000], ['body', 'Text', 30000], ['exemplar', 'Exemplar', 10000], ['provider', 'Provider', 200], ['license', 'License', 200]] as const) {
     const text = optionalText(body[key], label, max);
     if (text !== undefined) out[key] = text;
@@ -147,7 +159,7 @@ export const assertHasContent = (item: any) => {
   if ((item.type === 'video' || (item.type === 'exemplar' && item.exemplarKind === 'video')) && !item.links?.length) throw new AppError(400, 'Paste the video link');
 };
 
-export const LIBRARY_CSV_COLUMNS = ['title', 'description', 'grades', 'subject', 'topic', 'framework', 'standard', 'objective', 'type', 'exemplar_type', 'language', 'audience', 'url', 'provider', 'license', 'body', 'questions', 'exemplar', 'featured'];
+export const LIBRARY_CSV_COLUMNS = ['title', 'description', 'grades', 'subject', 'topic', 'framework', 'standard', 'objective', 'type', 'exemplar_type', 'supports', 'support_items', 'language_levels', 'language', 'audience', 'url', 'provider', 'license', 'body', 'questions', 'exemplar', 'featured'];
 export type LibraryRow = { row: number; title: string; status: 'ready' | 'created' | 'error'; error?: string };
 
 export const importLibrary = async (csv: unknown, options: { commit: boolean; publish: boolean; createdBy: any }) => {
@@ -168,8 +180,8 @@ export const importLibrary = async (csv: unknown, options: { commit: boolean; pu
     rows.push(result);
     try {
       if (cells.length !== headers.length) throw new AppError(400, 'Column count does not match the header');
-      const { url, featured, exemplar_type: exemplarKind, ...rest } = values;
-      const fields = libraryFields({ ...rest, exemplarKind, ...(url ? { links: String(url).split(/\s+/) } : {}) });
+      const { url, featured, exemplar_type: exemplarKind, support_items: supportItems, language_levels: languageLevels, ...rest } = values;
+      const fields = libraryFields({ ...rest, exemplarKind, supportItems, languageLevels, ...(url ? { links: String(url).split(/\s+/) } : {}) });
       Object.assign(fields, await settleResource(fields));
       assertHasContent(fields);
       const key = JSON.stringify([fields.title.toLowerCase(), fields.subject, fields.type, fields.language ?? 'en']);

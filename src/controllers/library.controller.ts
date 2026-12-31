@@ -2,11 +2,11 @@ import AppError from '../errors/AppError';
 import catchAsync from '../utils/catchAsync';
 import { deliverFiles } from '../utils/cloudinary';
 import { toCsv } from '../utils/csv';
-import { EXEMPLAR_KINDS, libraryGrade, librarySubject, LIBRARY_FRAMEWORKS, LIBRARY_GRADES, LIBRARY_STATUS, LIBRARY_SUBJECTS, LIBRARY_TYPES } from '../constants/library';
+import { EXEMPLAR_KINDS, LANGUAGE_LEVELS, libraryGrade, librarySubject, LIBRARY_SUPPORTS, SUPPORT_ITEMS, LIBRARY_FRAMEWORKS, LIBRARY_GRADES, LIBRARY_STATUS, LIBRARY_SUBJECTS, LIBRARY_TYPES } from '../constants/library';
 import { objectId, sameId } from '../services/access.service';
 import { importStandards, standardCounts, STANDARD_CSV_COLUMNS } from '../services/academicStandard.service';
 import { checkLink } from '../services/linkCheck.service';
-import { assertHasContent, importLibrary, libraryFields, LIBRARY_CSV_COLUMNS, Need, parseFramework, scoreResource, settleResource } from '../services/library.service';
+import { assertHasContent, importLibrary, libraryFields, LIBRARY_CSV_COLUMNS, Need, parseFramework, parseSupports, scoreResource, settleResource } from '../services/library.service';
 import { mergeAttachments, parseIdList, uploadAttachments, uploadedFiles } from '../services/resourceContent.service';
 import { AcademicStandard } from '../models/academicStandard.model';
 import { Audit } from '../models/audit.model';
@@ -69,6 +69,20 @@ const searchFilter = (query: any) => {
     const grade = libraryGrade(query.grade);
     if (!grade) throw new AppError(400, 'Choose a valid grade');
     and.push({ grades: grade });
+  }
+  // Several sections bring everything that belongs to any of them.
+  const supports = parseSupports(query.supports);
+  if (supports.length) and.push({ supports: { $in: supports } });
+  const supportItem = String(query.supportItem ?? '').trim();
+  if (supportItem) {
+    if (!SUPPORT_ITEMS.includes(supportItem)) throw new AppError(400, 'Choose a valid support type');
+    and.push({ supportItems: supportItem });
+  }
+  const level = String(query.languageLevel ?? '').trim();
+  if (level) {
+    if (!LANGUAGE_LEVELS.includes(level as any)) throw new AppError(400, 'Choose a valid language level');
+    // A resource without levels suits all of them.
+    and.push({ $or: [{ languageLevels: level }, { languageLevels: { $in: [null, []] } }] });
   }
   if (query.language) and.push({ language: String(query.language) });
   for (const [key, max] of [['topic', 120], ['objective', 1000]] as const) {
@@ -168,13 +182,19 @@ export const libraryFacets = catchAsync(async (req, res) => {
   const { subject, grade, framework, type, standard, topic, objective, language } = req.query as any;
   const access = await readable(req.user);
   const filter = { $and: [access, ...searchFilter({ subject, grade, framework, type })] };
+  const support = [access, ...searchFilter({ subject, grade })];
+  const [supportTotal, sections]: [number, any[]] = await Promise.all([
+    LibraryResource.countDocuments({ $and: [...support, { supports: { $in: LIBRARY_SUPPORTS } }] }),
+    LibraryResource.aggregate([{ $match: { $and: support } }, { $unwind: '$supports' }, { $group: { _id: '$supports', count: { $sum: 1 } } }]),
+  ]);
   const kinds: any[] = await LibraryResource.aggregate([
     { $match: { $and: [access, ...searchFilter({ subject, grade, framework, standard, topic, objective, language, type: 'exemplar' })] } },
     { $group: { _id: '$exemplarKind', count: { $sum: 1 } } },
   ]);
   const [topics, standards, languages, types] = await Promise.all((['topic', 'standard', 'language', 'type'] as const).map((field) => LibraryResource.distinct(field, filter)));
   const clean = (values: any[]) => values.filter(Boolean).sort((a, b) => String(a).localeCompare(String(b)));
-  res.json({ success: true, data: { grades: LIBRARY_GRADES, subjects: LIBRARY_SUBJECTS, topics: clean(topics), standards: clean(standards), languages: clean(languages), types: clean(types), frameworks: LIBRARY_FRAMEWORKS, exemplarKinds: Object.fromEntries(EXEMPLAR_KINDS.map((kind) => [kind, kinds.find((row) => row._id === kind)?.count ?? 0])) } });
+  res.json({ success: true, data: { grades: LIBRARY_GRADES, subjects: LIBRARY_SUBJECTS, topics: clean(topics), standards: clean(standards), languages: clean(languages), types: clean(types), frameworks: LIBRARY_FRAMEWORKS, exemplarKinds: Object.fromEntries(EXEMPLAR_KINDS.map((kind) => [kind, kinds.find((row) => row._id === kind)?.count ?? 0])),
+    supportTotal, supports: Object.fromEntries(LIBRARY_SUPPORTS.map((section) => [section, sections.find((row) => row._id === section)?.count ?? 0])) } });
 });
 
 /** GET /library/manage : admin sees everything; staff see what they submitted. */
@@ -311,7 +331,7 @@ export const bulkLibrary = catchAsync(async (req, res) => {
 });
 
 export const libraryTemplate = catchAsync(async (_req, res) => {
-  const sample = ['Adding fractions with the same denominator', 'Short practice with an answer key', '4;5', 'Math', 'Fractions', '', '', 'Students will be able to add fractions with the same denominator.', 'practice', '', 'en', 'student;parent;teacher', '', 'School', 'Original', 'Add the top numbers and keep the bottom number.', 'What is 1/5 + 2/5? | 2/5 | 3/5 | 3/10 | B\nExplain why the bottom number stays the same. | The size of each piece does not change.', '', 'no'];
+  const sample = ['Adding fractions with the same denominator', 'Short practice with an answer key', '4;5', 'Math', 'Fractions', '', '', 'Students will be able to add fractions with the same denominator.', 'practice', '', '', '', '', 'en', 'student;parent;teacher', '', 'School', 'Original', 'Add the top numbers and keep the bottom number.', 'What is 1/5 + 2/5? | 2/5 | 3/5 | 3/10 | B\nExplain why the bottom number stays the same. | The size of each piece does not change.', '', 'no'];
   res.type('text/csv').attachment('library-template.csv').send(toCsv(LIBRARY_CSV_COLUMNS, [sample]));
 });
 /** POST /library/import { csv, commit, publish, rightsConfirmed } : commit=false only checks the file. */
