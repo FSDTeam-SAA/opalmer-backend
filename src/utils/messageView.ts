@@ -11,8 +11,10 @@ export const toParticipantMessage = <T = any>(value: T): T => {
   const message = plain(value)
   delete message.editHistory
   delete message.translations
+  delete message.detectedLanguage
   if (message.isDeleted === true) {
     message.message = ''
+    delete message.originalText
     message.file = []
   }
   return message

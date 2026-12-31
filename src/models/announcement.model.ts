@@ -21,6 +21,8 @@ const schema = new Schema({
   notifyStudent: { type: Boolean, default: true },
   notifyParent: { type: Boolean, default: true },
   deliveryStatus: { type: String, enum: ['pending', 'sent', 'failed'], default: 'pending' },
+  // Cached translations keyed by language code: { title, message, sourceLang }.
+  translations: { type: Map, of: new Schema({ title: String, message: String, sourceLang: String }, { _id: false }), default: undefined, select: false },
   attachments: {
     type: [announcementAttachmentSchema],
     default: [],

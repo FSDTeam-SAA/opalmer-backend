@@ -57,6 +57,17 @@ export const attachmentUpload = multer({
   },
 });
 
+/** The Resource Library also takes PowerPoint presentations. */
+export const LIBRARY_FORMAT_MESSAGE = 'Unsupported file. Attach a PDF, photo or screenshot (JPG, PNG, HEIC), Word document or PowerPoint presentation.';
+export const libraryFileAllowed = (file: { originalname: string; mimetype: string }) => attachmentAllowed(file) || (
+  ['.ppt', '.pptx'].includes(path.extname(file.originalname || '').toLowerCase()) &&
+  ['application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/octet-stream'].includes(file.mimetype));
+export const libraryUpload = multer({
+  storage,
+  limits: { fileSize: maxUploadMb * 1024 * 1024, files: MAX_ATTACHMENTS },
+  fileFilter: (_req, file, cb) => (libraryFileAllowed(file) ? cb(null, true) : cb(new AppError(400, LIBRARY_FORMAT_MESSAGE))),
+});
+
 /**
  * Teacher announcement attachments: PDF, photos/screenshots, Word/PowerPoint/
  * Excel documents and audio (MP3, M4A/AAC voice notes, WAV, OGG/Opus, WebM).

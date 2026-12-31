@@ -97,9 +97,12 @@ export const scanGrade = catchAsync(async (req, res) => {
     let reading;
     try {
       reading = await readAnswerSheet({ imageUrl: inline ?? scanImage.replace(/\.(heic|heif)$/i, '.jpg'), questions });
-    } catch (error) {
+    } catch (error: any) {
       await discardImage();
       if (error instanceof AppError) throw error;
+      console.error('Scan grading failed:', error?.message ?? error);
+      if ([401, 403, 404].includes(error?.status)) throw new AppError(503, 'Scan grading is not configured correctly on the server.');
+      if (error?.status === 429) throw new AppError(429, 'The AI service is busy or out of credits. Try again shortly.');
       throw new AppError(502, 'Could not read the answer sheet right now. Please try again.');
     }
     const picked = new Map(reading.answers.map(a => [a.index, a.answer]));

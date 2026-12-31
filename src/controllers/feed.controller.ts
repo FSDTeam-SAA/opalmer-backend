@@ -9,6 +9,8 @@ import { deliverFiles } from '../utils/cloudinary';
 import { Class } from '../models/class.model';
 import { User } from '../models/user.model';
 import { notifyClass } from '../sockets/notification.service';
+import { readerLanguage } from '../constants/languages';
+import { isSupportedLanguage, translateDetailed } from '../services/translation.service';
 import { assertHelpAssignment } from './teacherTools.controller';
 import {
   MAX_ATTACHMENTS,
@@ -193,6 +195,35 @@ export const feedAnnouncements = catchAsync(async (req, res) => {
       teacherId: row.teacherId ? { _id: row.teacherId._id, username: row.teacherId.username, avatar: row.teacherId.avatar } : null,
     })),
   });
+});
+
+/**
+ * POST /feed/announcements/translate { announcementIds (<= 10), studentId?, lang? }
+ * Same access rules as reading the announcements; ids the reader cannot see are skipped.
+ */
+export const translateAnnouncements = catchAsync(async (req, res) => {
+  const actor = req.user as any;
+  const { announcementIds, studentId: requested } = req.body ?? {};
+  if (!Array.isArray(announcementIds) || !announcementIds.length || announcementIds.length > 10) throw new AppError(400, 'Choose 1 to 10 announcements');
+  const ids = [...new Set(announcementIds.map((id: unknown) => objectId(id, 'announcement ID')))];
+  const lang = req.body.lang ?? readerLanguage(actor.language);
+  if (!isSupportedLanguage(lang)) throw new AppError(400, 'Unsupported language');
+  const studentId = await resolveFeedStudent(actor, requested);
+  const classIds = await feedClassIds(actor, studentId);
+  const audience = actor.type === 'parent' ? { notifyParent: { $ne: false } } : actor.type === 'student' ? { notifyStudent: { $ne: false } } : {};
+  const rows: any[] = classIds.length
+    ? await Announcement.find({ _id: { $in: ids }, classId: { $in: classIds }, ...audience }).select('title message +translations').lean()
+    : [];
+  const items: any[] = [];
+  for (const row of rows) {
+    const cached = row.translations instanceof Map ? row.translations.get(lang) : row.translations?.[lang];
+    if (cached) { items.push({ announcementId: String(row._id), title: cached.title, message: cached.message, sourceLang: cached.sourceLang ?? '' }); continue; }
+    const [title, message] = await translateDetailed([row.title, row.message], lang);
+    const value = { title: title.text, message: message.text, sourceLang: message.sourceLang };
+    try { await Announcement.updateOne({ _id: row._id }, { $set: { [`translations.${lang}`]: value } }); } catch { /* caching is best effort */ }
+    items.push({ announcementId: String(row._id), ...value });
+  }
+  res.json({ success: true, data: { lang, items } });
 });
 
 export const feedResources = catchAsync(async (req, res) => {

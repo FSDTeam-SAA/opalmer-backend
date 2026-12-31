@@ -30,6 +30,9 @@ import schoolRouter from './school.router'
 import callLogRoutes from './callLog.route'
 import allGradesRouter from './allGrades.routes'
 import chatMonitorRouter from './chatMonitor.routes'
+import classAdminRouter from './classAdmin.routes'
+import platformToolsRouter from './platformTools.routes'
+import libraryRouter from './library.routes'
 
 const router = Router()
 
@@ -142,7 +145,10 @@ const moduleRoutes = [
   {
     path: '/chat-monitor',
     route: chatMonitorRouter
-  }
+  },
+  { path: '/class-admin', route: classAdminRouter },
+  { path: '/platform', route: platformToolsRouter },
+  { path: '/library', route: libraryRouter },
 ]
 
 moduleRoutes.forEach(route => {

@@ -316,9 +316,10 @@ export const generateQuizQuestions = async (topic: string, count = 10) => {
     }
 
     if (providerStatus === 401) {
+      // Not 401: that status means the person's own session is invalid.
       throw new AppError(
-        401,
-        'OpenAI API key is invalid or missing on the server.'
+        503,
+        'AI is not configured correctly on the server.'
       )
     }
 

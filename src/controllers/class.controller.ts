@@ -1,3 +1,4 @@
+import { planClasses, runPlan } from "../services/purge.service";
 import { visibleClassIds } from "../services/access.service";
 import httpStatus from "http-status";
 import mongoose from "mongoose";
@@ -278,10 +279,13 @@ export const getgradeWiseClasses = catchAsync(async (req, res) => {
 export const deleteClass = catchAsync(async (req, res) => {
   const { id } = req.params;
 
-  const deletedClass = await Class.findByIdAndDelete(id);
-  if (!deletedClass) {
+  const existing = await Class.findById(id).select("_id");
+  if (!existing) {
     throw new AppError(httpStatus.NOT_FOUND, "Class not found");
   }
+  // Removes the class together with its assignments, assessments, grades,
+  // attendance and enrollments, so nothing is left pointing at a missing class.
+  await runPlan(await planClasses(new Map(), [existing._id]));
 
   sendResponse(res, {
     statusCode: httpStatus.OK,

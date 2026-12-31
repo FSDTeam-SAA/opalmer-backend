@@ -37,6 +37,10 @@ const messageSchema: Schema<IMessage> = new Schema(
     },
     // Cached machine translations of `message`, keyed by language code.
     translations: { type: Map, of: String, default: undefined, select: false },
+    // Language the message was written in, as detected when it was translated.
+    detectedLanguage: { type: String, default: undefined, select: false },
+    // Set when the sender translated their draft before sending: what they typed.
+    originalText: { type: String, default: undefined, maxlength: 5000 },
   },
   { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } }
 )

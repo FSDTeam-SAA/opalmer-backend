@@ -16,7 +16,7 @@ import { QuizResult } from "../models/quizResult.model";
 import school from "../models/school.model";
 import { StuAssignToClass } from "../models/stuAssignToClass.model";
 import { User } from "../models/user.model";
-import { SUPPORTED_LANGUAGES } from "../constants/languages";
+import { isOfferedLanguage, readerLanguage } from "../constants/languages";
 import { createNotification } from "../sockets/notification.service";
 import catchAsync from "../utils/catchAsync";
 import { uploadToCloudinary } from "../utils/cloudinary";
@@ -25,7 +25,9 @@ import sendResponse from "../utils/sendResponse";
 import verificationCodeTemplate from "../utils/verificationCodeTemplate";
 const getTokenVersion = (user: Partial<IUser>) => user.tokenVersion ?? 0;
 
-const signAccessToken = (user: IUser) =>
+// "Remember me" keeps a device signed in for 30 days. Signing out everywhere,
+// a password change or deactivation still ends it at once (tokenVersion).
+const signAccessToken = (user: IUser, remember = false) =>
   jwt.sign(
     {
       userId: user._id,
@@ -36,7 +38,7 @@ const signAccessToken = (user: IUser) =>
       purpose: "access",
     },
     jwtSecret(),
-    { expiresIn: "7d" },
+    { expiresIn: remember ? "30d" : "7d" },
   );
 
 // Shared shape for auth + profile responses. Keep this in one place so the
@@ -59,7 +61,7 @@ const toPublicUser = (user: IUser) => ({
   created_at: user.created_at,
   updated_at: user.updated_at,
   isTwoFactorAuthEnabled: user.isTwoFactorAuthEnabled,
-  language: user.language,
+  language: readerLanguage(user.language),
   subjects: user.subjects,
   locationState: user.locationState,
   notificationPreferences: user.notificationPreferences,
@@ -294,8 +296,16 @@ export const loginUser = catchAsync(async (req: Request, res: Response) => {
     throw new AppError(400, "Id and password are required.");
   }
 
-  // Find user by Id
-  const user = await User.findOne({ $or: [{ Id }, { email: Id.toLowerCase() }] }).select("+password");
+  // An exact ID wins. An email may belong to several accounts and is stored
+  // as typed, so it is matched in any case and the password picks the account.
+  const byId = await User.findOne({ Id }).select("+password");
+  const candidates = byId ? [byId] : Id.includes("@")
+    ? await User.find({ email: { $regex: `^${Id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" } }).select("+password").limit(10)
+    : [];
+  let user: (typeof candidates)[number] | undefined;
+  for (const candidate of candidates) {
+    if (await User.isPasswordMatched(password, candidate.password)) { user = candidate; break; }
+  }
   if (!user) {
     throw new AppError(401, "Invalid Id or password.");
   }
@@ -303,17 +313,8 @@ export const loginUser = catchAsync(async (req: Request, res: Response) => {
     throw new AppError(401, "Your account has been Deactivated.");
   }
 
-  // Compare password
-  const isPasswordMatched = await User.isPasswordMatched(
-    password,
-    user.password,
-  );
-  if (!isPasswordMatched) {
-    throw new AppError(401, "Invalid Id or password.");
-  }
-
   // Generate JWT token
-  const token = signAccessToken(user);
+  const token = signAccessToken(user, req.body.remember === true || req.body.remember === "true");
 
   if (user.isTwoFactorAuthEnabled) {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
@@ -799,7 +800,8 @@ export const updateUser = catchAsync(async (req: Request, res: Response) => {
     ? ["username", "phoneNumber", "email", "age", "gender", "gradeLevel", "state", "language", "notificationPreferences", "communicationPreferences", "subjects", "locationState", "accommodations", "notes"]
     : ["username", "phoneNumber", "email", "age", "gender", "language", "locationState", "notificationPreferences", "communicationPreferences", ...(authUser.type === "teacher" ? ["gradeLevel", "subjects"] : [])];
   const updateData: Record<string, any> = Object.fromEntries(allowed.filter(key => key in req.body).map(key => [key, req.body[key]]));
-  if ("language" in updateData && !(SUPPORTED_LANGUAGES as readonly string[]).includes(String(updateData.language))) {
+  if (updateData.language === "en-GB") updateData.language = "en"; // sent by older app versions
+  if ("language" in updateData && !isOfferedLanguage(updateData.language)) {
     throw new AppError(400, "Choose a supported language");
   }
   if ("subjects" in updateData) {
@@ -1018,7 +1020,7 @@ export const verifyOTP = catchAsync(async (req: Request, res: Response) => {
   if (!claimed.modifiedCount) throw new AppError(400, "OTP has expired or was already used");
 
   // 🎯 FINAL ACCESS TOKEN (IMPORTANT)
-  const token = signAccessToken(user);
+  const token = signAccessToken(user, req.body.remember === true || req.body.remember === "true");
 
   return sendResponse(res, {
     statusCode: httpStatus.OK,

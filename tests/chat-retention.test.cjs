@@ -67,7 +67,7 @@ test('editing pushes the previous text into the admin-only history, clears trans
     assert.deepEqual(update.$set, { message: 'New text', isEdited: true });
     assert.equal(update.$push.editHistory.message, 'Old text');
     assert.ok(update.$push.editHistory.editedAt instanceof Date);
-    assert.deepEqual(update.$unset, { translations: 1 });
+    assert.deepEqual(update.$unset, { translations: 1, detectedLanguage: 1, originalText: 1 });
     assert.deepEqual(roomUpdate, [{ _id: ids.room, lastMessageId: ids.message }, { $set: { lastMessage: 'New text' } }]);
     assert.equal(result.body.data.message, 'New text');
     assert.equal(result.body.data.editHistory, undefined, 'history never goes to participants');

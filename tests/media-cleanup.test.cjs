@@ -142,6 +142,7 @@ test("all asset-bearing schemas have save/update/delete hooks and reference filt
     "quiz.model",
     "quizQA.model",
     "learningTip.model",
+    "libraryResource.model",
   ])
     require(`../src/models/${file}`);
   const originals = [];

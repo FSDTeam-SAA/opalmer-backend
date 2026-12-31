@@ -6,15 +6,18 @@ import {
   feedHomeworkHelp,
   feedResources,
   listHomeworkHelpPosts,
+  translateAnnouncements,
   updateHomeworkHelpPost,
 } from '../controllers/feed.controller';
 import { authorizeTypes } from '../middlewares/auth.middleware';
+import { rateLimit } from '../middlewares/rateLimit.middleware';
 import { attachmentUpload } from '../middlewares/attachmentUpload.middleware';
 import { MAX_ATTACHMENTS } from '../services/resourceContent.service';
 
 // Student/parent feeds. Access (self / linked child / staff) is enforced in the controller.
 const router = Router();
 router.get('/announcements', feedAnnouncements);
+router.post('/announcements/translate', rateLimit(60), translateAnnouncements);
 router.get('/resources', feedResources);
 router.get('/homework-help', feedHomeworkHelp);
 

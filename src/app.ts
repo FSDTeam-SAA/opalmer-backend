@@ -10,6 +10,9 @@ import { fileDeliveryReplacer } from "./utils/mediaDelivery";
 import { signFileDownload } from "./utils/cloudinary";
 import { linkChildPage } from "./utils/linkChild";
 const app = express();
+// nginx runs on this host. Trusting only loopback gives rate limits the real
+// client IP; otherwise every user shares one login / password-reset allowance.
+app.set("trust proxy", "loopback");
 app.set("json replacer", fileDeliveryReplacer(config.cloudinary.cloudName, signFileDownload));
 
 // When credentials are required, browsers reject wildcard origins (`*`).

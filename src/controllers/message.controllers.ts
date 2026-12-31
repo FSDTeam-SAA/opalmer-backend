@@ -41,6 +41,12 @@ export const createMessage = catchAsync(async (req: Request, res: Response) => {
     throw new AppError(httpStatus.BAD_REQUEST, 'Message cannot exceed 5000 characters')
   }
 
+  // Present when the sender translated their draft; both versions stay readable.
+  const originalText = typeof req.body.originalText === 'string' ? req.body.originalText.trim() : ''
+  if (originalText.length > 5000) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'Message cannot exceed 5000 characters')
+  }
+
   // Upload all files to Cloudinary
   const fileData = await Promise.all(
     files.map(async (file) => {
@@ -62,6 +68,7 @@ export const createMessage = catchAsync(async (req: Request, res: Response) => {
     roomId,
     userId: authUser._id,
     file: fileData.filter(Boolean), // remove nulls
+    ...(originalText && originalText !== message?.trim() ? { originalText } : {}),
   })
 
   await Room.findByIdAndUpdate(roomId, {
@@ -184,7 +191,7 @@ export const updateMessage = catchAsync(async (req: Request, res: Response) => {
       $set: { message: text, isEdited: true },
       $push: { editHistory: { message: existing.message ?? '', editedAt: new Date() } },
       // Cached translations belong to the old text.
-      $unset: { translations: 1 },
+      $unset: { translations: 1, detectedLanguage: 1, originalText: 1 },
     },
     { new: true }
   )

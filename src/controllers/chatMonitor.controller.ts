@@ -187,6 +187,7 @@ export const getMonitoredMessages = catchAsync(async (req: Request, res: Respons
         : null,
       senderId: sender?._id ?? message.userId ?? null,
       message: message.message ?? '',
+      originalText: message.originalText ?? '',
       file: message.file ?? [],
       isEdited: Boolean(message.isEdited),
       editHistory: (message.editHistory ?? []).map((entry: any) => ({ message: entry.message ?? '', editedAt: entry.editedAt ?? null })),

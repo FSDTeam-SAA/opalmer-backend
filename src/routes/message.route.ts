@@ -8,7 +8,7 @@ import {
   getMessagesByRoom,
   updateMessage,
 } from '../controllers/message.controllers'
-import { translateMessages } from '../controllers/messageTranslation.controller'
+import { listLanguages, translateDraft, translateMessages } from '../controllers/messageTranslation.controller'
 import { rateLimit } from '../middlewares/rateLimit.middleware'
 
 const router = express.Router()
@@ -21,6 +21,8 @@ router.post(
   resourceAccess("message"), createMessage
 )
 router.post('/translate', rateLimit(120), protect, authorizeTypes('teacher', 'parent', 'student'), resourceAccess("message"), translateMessages)
+router.post('/translate-text', rateLimit(60), protect, authorizeTypes('teacher', 'parent', 'student'), translateDraft)
+router.get('/languages', protect, listLanguages)
 router.get(
   '/:roomId',
   protect,

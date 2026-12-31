@@ -20,6 +20,8 @@ export interface IMessage extends Document {
   deletedAt?: Date
   editHistory?: { message: string; editedAt: Date }[]
   translations?: Map<string, string>
+  detectedLanguage?: string
+  originalText?: string
   created_at?: Date
   updated_at?: Date
 }

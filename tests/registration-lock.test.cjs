@@ -112,9 +112,10 @@ test('register cannot mint admin or administrator accounts', async () => {
   });
 });
 
-test('user model accepts every language the app offers and rejects others', async () => {
-  const offered = ['en', 'en-GB', 'bn', 'fr', 'de', 'zh', 'ja', 'ko', 'ru', 'it', 'es'];
-  assert.deepEqual([...SUPPORTED_LANGUAGES], offered);
+test('user model accepts every known language, offered or not, and rejects others', async () => {
+  const offered = [...SUPPORTED_LANGUAGES];
+  // Accounts that saved one of these earlier must stay valid.
+  for (const code of ['en', 'en-GB', 'bn', 'fr', 'de', 'zh', 'ja', 'ko', 'ru', 'it', 'es']) assert.ok(offered.includes(code), code);
   const path = User.schema.path('language');
   assert.deepEqual(path.enumValues, offered);
   for (const language of offered) {
@@ -136,10 +137,11 @@ test('PUT /users/:id saves a supported language and rejects an unknown one with 
     updateUser({ user: self, params: { id: ids.parent }, body }, res, error => resolve({ error }));
   });
   try {
-    const ok = await call({ language: 'bn' });
+    const ok = await call({ language: 'af' });
     assert.equal(ok.code, 200);
-    assert.equal(saved.language, 'bn');
-    const bad = await call({ language: 'klingon' });
-    assert.equal(bad.error.statusCode, 400);
+    assert.equal(saved.language, 'af');
+    assert.equal((await call({ language: 'en-GB' })).code, 200);
+    assert.equal(saved.language, 'en', 'older apps still send UK English');
+    for (const language of ['klingon', 'bn']) assert.equal((await call({ language })).error.statusCode, 400, language);
   } finally { [User.findById, User.findByIdAndUpdate] = originals; }
 });
